@@ -123,6 +123,7 @@ label.chk input{width:auto}
 #rankTbl td:nth-child(2),#rankTbl th:nth-child(2){text-align:left;white-space:nowrap}
 #rankTbl td:last-child{white-space:nowrap}
 .credit{margin:24px 0 4px;text-align:right;font-size:11px;color:var(--muted);opacity:.55;letter-spacing:.04em}
+.settled{margin:8px 0 0;padding:6px 10px;border-radius:8px;font-size:13px;font-weight:600;background:color-mix(in srgb,var(--accent) 14%,transparent)}
 .padbox{display:grid;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .padrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
 .padrow button{font-size:14px;padding:8px 14px}
@@ -316,6 +317,7 @@ label.chk input{width:auto}
         <h2>これまでの記録からのおすすめ</h2>
         <div class="big" id="histSens">–</div>
         <div class="delta" id="histDelta"></div>
+        <p class="settled" id="histSettled" hidden>✔ 感度がほぼ固まりました。★の回どうしの差が小さいので、この感度で決めて、しばらく変えずに慣れるのがおすすめです。</p>
         <p class="why" id="histWhy"></p>
       </div>
       <div id="histChart" class="histchart"></div>
@@ -359,7 +361,19 @@ const GAMES={
  roblox:{name:"Roblox",yaw:0.3979,dec:3,approx:true,fov:[70,"v"],style:"mix"},
  custom:{name:"その他（角度を入力）",yaw:0.022,dec:3,custom:true,fov:[103,"h169"],style:"mix"}
 };
-const MULTS=[0.7,0.85,1.0,1.15,1.3];
+let MULTS=[0.7,0.85,1.0,1.15,1.3];
+/* the range of sensitivities to test narrows as records build up and settle, so the suggestion converges instead of wandering:
+   wide ±30% at first, ±20% after 2 good records, ±10% once 4+ records agree and the current sensitivity is already close to them */
+const DEADZONE=4; // a change smaller than this (%) is reported as "keep it"
+function testStage(){
+  const n=typeof HIST!=="undefined"?HIST.filter(h=>h.perf!=null).length:0;
+  let comb=null;try{comb=typeof combineHist==="function"?combineHist():null}catch(e){}
+  const c=cfg(),cur=cm360(c.sens,c.g.yaw,c.dpi),near=comb&&comb.cm?Math.abs(cur/comb.cm-1):1;
+  if(n>=4&&near<0.12&&comb.spread<=15)return{w:0.1,label:"±10%（記録が安定してきたので、細かく測ります）"};
+  if(n>=2&&near<0.2)return{w:0.2,label:"±20%（記録がたまってきたので、少し狭めて測ります）"};
+  return{w:0.3,label:"±30%（まだ記録が少ないので、広く測ります）"};
+}
+function multsFor(w){return[1-w,1-w/2,1,1+w/2,1+w].map(m=>+m.toFixed(3))}
 const DRILLS={
  flick:{name:"フリック",type:"click",n:6,dist:[8,35],r:1.3,desc:"離れた的に一気に合わせる。行き過ぎ・手前止まりを見る"},
  micro:{name:"精密ショット",type:"click",n:6,dist:[2,6],r:0.55,desc:"近くの小さい的。細かい調整と手ブレを見る"},
@@ -451,7 +465,8 @@ function drillSecs(k){const d=effDrills()[k];return 1+(d.type==="track"?msOf(d)/
 function syncDrills(){
   Object.keys(DRILLS).forEach(k=>$("d-"+k).checked=SEL.includes(k));
   const sec=MULTS.length*(1.5+SEL.reduce((t,k)=>t+drillSecs(k),0));
-  $("drillTime").textContent=SEL.length?`${SEL.length}種目 × 5ラウンドで、およそ${Math.max(1,Math.round(sec/60))}分です。`:"種目を1つ以上選んでください。";
+  let stg="";try{stg=testStage().label}catch(e){}
+  $("drillTime").textContent=SEL.length?`${SEL.length}種目 × 5ラウンドで、およそ${Math.max(1,Math.round(sec/60))}分です。`+(stg?`今回のラウンドごとの感度の幅：${stg}`:""):"種目を1つ以上選んでください。";
   $("ovSub").textContent=SEL.length?`5ラウンド × ${SEL.length}種目（約${Math.max(1,Math.round(sec/60))}分）。種目の順番はラウンドごとに変わります。Escで中断できます。`:"上の「テストの種目」で1つ以上選んでください。";
   try{localStorage.setItem(PK("sl-drills"),JSON.stringify(SEL))}catch(e){}
   if(typeof schedSync==="function")schedSync();
@@ -464,7 +479,7 @@ let st=null; // running session
 const view={y:0,p:0};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function newSession(){
-  const order=shuffle(MULTS);
+  MULTS=multsFor(testStage().w);const order=shuffle(MULTS);
   const S=styleOf();return{DR:effDrills(),area:AREA,pmax:Math.min(60,35*Math.sqrt(AREA)),sp:S.sp,style:S.name,order,round:0,phase:"intro",phaseT:performance.now(),drills:SEL.slice(),queue:[],di:0,cur:null,count:0,
     rounds:order.map(m=>({m,shots:[],misses:0,missE:[],track:{},trackE:{},onT:0,trackN:0})),target:null,next:null,paused:false};
 }
@@ -924,7 +939,7 @@ function summarize(rounds){
   const S=k=>xs.reduce((s,x)=>s+x**k,0),SY=k=>xs.reduce((s,x,i)=>s+x**k*ys[i],0);
   const A=[[S(4),S(3),S(2)],[S(3),S(2),S(1)],[S(2),S(1),xs.length]],B=[SY(2),SY(1),SY(0)];
   const q=solve3(A,B);let best,fitOK=q&&q[0]>0;
-  const lo=Math.log(MULTS[0]),hi=Math.log(MULTS[MULTS.length-1]);
+  const mLo=Math.min(...rows.map(r=>r.m)),mHi=Math.max(...rows.map(r=>r.m)),lo=Math.log(mLo),hi=Math.log(mHi);
   if(fitOK)best=Math.exp(Math.max(lo,Math.min(hi,-q[1]/(2*q[0]))));
   else best=rows.reduce((a,b)=>b.cost<a.cost?b:a).m;
   const bias=mean(rows.map(r=>r.over))-mean(rows.map(r=>r.under));
@@ -935,7 +950,7 @@ function summarize(rounds){
   else if(bias<-0.15){best*=1.05;biasNote="全体的に手前で止まることが多いので、少しだけ上げ寄りにしています。"}
   {const near=rows.reduce((a,r)=>Math.abs(Math.log(r.m/best))<Math.abs(Math.log(a.m/best))?r:a);
     if(ovSlope>0.15&&isFinite(near.ovAmt)&&near.ovAmt>0.08&&bias<=0.15){best*=0.97;biasNote+="感度が上がるほど撃つ前に的を通り過ぎる量が増えていたので、少し下げ寄りにしています。"}}
-  best=Math.max(0.7,Math.min(1.3,best));
+  best=Math.max(mLo,Math.min(mHi,best));
   const ssTot=ys.reduce((s,y)=>s+(y-mean(ys))**2,0),ssRes=q?xs.reduce((s,x,i)=>s+(ys[i]-(q[0]*x*x+q[1]*x+q[2]))**2,0):ssTot;
   const r2=ssTot?1-ssRes/ssTot:0;
   return{rows,q:fitOK?q:null,best,bias,biasNote,r2,perDrill,ovSlope};
@@ -951,9 +966,10 @@ function finish(){
 
 function render(res,sample){
   lastRes=res;lastSample=sample;const c=cfg();$("sampleBadge").hidden=!sample;
-  const ns=c.sens*res.best,pct=(res.best-1)*100;
-  $("recoSens").textContent=`${c.g.name} ${fmt(ns,c.g.dec)}`;
-  $("recoDelta").textContent=`今の ${fmt(c.sens,c.g.dec)} から ${pct>=0?"+":""}${pct.toFixed(0)}%　・　${fmt(cm360(ns,c.g.yaw,c.dpi),1)} cm/360°　・　eDPI ${Math.round(ns*c.dpi)}`;
+  const ns=c.sens*res.best,pct=(res.best-1)*100,keep=Math.abs(pct)<DEADZONE;
+  $("recoSens").textContent=`${c.g.name} ${fmt(keep?c.sens:ns,c.g.dec)}`+(keep?"（そのまま）":"");
+  $("recoDelta").textContent=keep?`差は ${pct>=0?"+":""}${pct.toFixed(1)}% と小さいので、今の感度のままで大丈夫です　・　${fmt(cm360(c.sens,c.g.yaw,c.dpi),1)} cm/360°`:
+    `今の ${fmt(c.sens,c.g.dec)} から ${pct>=0?"+":""}${pct.toFixed(0)}%　・　${fmt(cm360(ns,c.g.yaw,c.dpi),1)} cm/360°　・　eDPI ${Math.round(ns*c.dpi)}`;
   const b=res.rows.reduce((a,r)=>Math.abs(r.m-res.best)<Math.abs(a.m-res.best)?r:a);
   $("recoWhy").textContent=(sample?"これは仮のデータで描いた見本です。テストを終えると自分の結果に置き換わります。":"")+
     (isFinite(b.ttk)?`一番近い ×${b.m} のラウンドでは、合わせる時間の中央値 ${Math.round(b.ttk)}ms、行き過ぎ ${Math.round(b.over*100)}%、手前で止まる ${Math.round(b.under*100)}%`+(isFinite(b.land)?`、止まった位置と的の中心のズレ ${b.land.toFixed(2)}°`:"")+(isFinite(b.edge)?`、外枠からはみ出した量 平均 ${b.edge.toFixed(2)}°`:"")+(isFinite(b.hitC)?`、当てた位置は中心から的の半径の ${Math.round(b.hitC*100)}%`:"")+(isFinite(b.inner)?`、中心ヒット ${Math.round(b.inner*100)}%`:""):`一番近い ×${b.m} のラウンドでは`)+(isFinite(b.err)?`、追従の平均ズレ ${b.err.toFixed(2)}°（外枠の外に出た量 ${isFinite(b.trkEdge)?b.trkEdge.toFixed(2):"–"}°）`:"")+"でした。"+
@@ -972,10 +988,10 @@ function drawChart(res){
   const w=460,h=170,pl=40,pr=26,pt=12,pb=28;
   const xs=res.rows.map(r=>r.m),ys=res.rows.map(r=>r.cost);
   const ymin=Math.min(...ys)*0.9,ymax=Math.max(...ys)*1.08;
-  const X=m=>pl+(Math.log(m)-Math.log(0.7))/(Math.log(1.3)-Math.log(0.7))*(w-pl-pr);
+  const m0=Math.min(...res.rows.map(r=>r.m)),m1=Math.max(...res.rows.map(r=>r.m));const X=m=>pl+(Math.log(m)-Math.log(m0))/(Math.log(m1)-Math.log(m0))*(w-pl-pr);
   const Y=v=>pt+(1-(v-ymin)/(ymax-ymin))*(h-pt-pb);
   let curve="";
-  if(res.q){const pts=[];for(let i=0;i<=40;i++){const m=0.7*Math.pow(1.3/0.7,i/40),x=Math.log(m);pts.push(`${X(m).toFixed(1)},${Y(res.q[0]*x*x+res.q[1]*x+res.q[2]).toFixed(1)}`)}curve=`<polyline points="${pts.join(" ")}" fill="none" stroke="var(--accent)" stroke-width="2" opacity=".55"/>`}
+  if(res.q){const pts=[];for(let i=0;i<=40;i++){const m=m0*Math.pow(m1/m0,i/40),x=Math.log(m);pts.push(`${X(m).toFixed(1)},${Y(res.q[0]*x*x+res.q[1]*x+res.q[2]).toFixed(1)}`)}curve=`<polyline points="${pts.join(" ")}" fill="none" stroke="var(--accent)" stroke-width="2" opacity=".55"/>`}
   const ticks=[ymin,(ymin+ymax)/2,ymax].map(v=>`<line x1="${pl}" x2="${w-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end">${v.toFixed(2)}</text>`).join("");
   const dots=res.rows.map(r=>`<circle cx="${X(r.m)}" cy="${Y(r.cost)}" r="4.5" fill="var(--ink)"/><text x="${X(r.m)}" y="${h-8}" text-anchor="middle">×${r.m}</text>`).join("");
   const bx=X(res.best);
@@ -1027,6 +1043,7 @@ function renderHistTbl(comb){
     HIST.map((x,i)=>({x,i})).reverse().map(({x,i})=>{const g=GAMES[x.game]||{dec:2};return `<tr><td>${d(x.t)}</td><td>${x.gameName}</td><td>${fmt(x.from,g.dec)}</td><td>${fmt(x.sens,g.dec)}</td><td>${x.cm.toFixed(1)}</td><td>${x.perf!=null?x.perf+"点":"–"}</td><td><button type="button" class="star${comb.K.has(i)?" on":""}" data-star="${i}" aria-pressed="${comb.K.has(i)}" title="${comb.K.has(i)?"押すと計算から外します":"押すと計算に使います"}">${comb.K.has(i)?"★":"☆"}</button>${x.keep||x.skip?`<button type="button" class="linkbtn" data-auto="${i}" title="成績で自動的に決める状態に戻します">自動に戻す</button>`:""}</td><td><button type="button" class="ghost" data-del="${i}">削除</button></td></tr>`}).join("");
 }
 function renderHistory(){
+  $("histSettled").hidden=true;
   const c=cfg(),comb=combineHist();
   if(!comb){$("histSens").textContent="記録なし";$("histDelta").textContent="";
     $("histWhy").textContent="テストを最後まで終えるたびに、提案された感度がここに記録されます。2回以上たまると、過去の結果をまとめたおすすめ感度を出します。";
@@ -1035,9 +1052,11 @@ function renderHistory(){
   if(comb.cm==null){$("histSens").textContent="★なし";$("histDelta").textContent="";
     $("histWhy").textContent="★の付いた記録がないので、おすすめ感度を出せません。下の表の☆を押して、計算に使う回に★を付けてください。";
     $("histChart").innerHTML="";renderHistTbl(comb);return}
-  const ns=360*2.54/(comb.cm*c.g.yaw*c.dpi),pct=(ns/c.sens-1)*100;
-  $("histSens").textContent=`${c.g.name} ${fmt(ns,c.g.dec)}`;
-  $("histDelta").textContent=`今の ${fmt(c.sens,c.g.dec)} から ${pct>=0?"+":""}${pct.toFixed(0)}%　・　${comb.cm.toFixed(1)} cm/360°　・　eDPI ${Math.round(ns*c.dpi)}`;
+  const ns=360*2.54/(comb.cm*c.g.yaw*c.dpi),pct=(ns/c.sens-1)*100,keep=Math.abs(pct)<DEADZONE;
+  const settled=comb.used>=3&&comb.spread<=8;
+  $("histSens").textContent=`${c.g.name} ${fmt(keep?c.sens:ns,c.g.dec)}`+(keep?"（そのまま）":"");
+  $("histDelta").textContent=(keep?`今の感度との差は ${pct>=0?"+":""}${pct.toFixed(1)}% と小さいので、変えなくて大丈夫です`:`今の ${fmt(c.sens,c.g.dec)} から ${pct>=0?"+":""}${pct.toFixed(0)}%`)+`　・　${comb.cm.toFixed(1)} cm/360°　・　eDPI ${Math.round((keep?c.sens:ns)*c.dpi)}`;
+  $("histSettled").hidden=!settled;
   const last=HIST[HIST.length-1],dev=(last.cm/comb.cm-1)*100;
   $("histWhy").textContent=comb.n<2?"記録はまだ1回分です。回数が増えるほど、1回ごとの調子の波がならされて安定します。":
     `${comb.n}回の記録のうち、★の付いた${comb.used}回の提案だけを使ってまとめた値です。★は最初は成績の良い回に自動で付きますが、表の星を押すと付けたり外したりできます。成績が良い回ほど、また最近の回ほど重く見ています。使った回どうしのばらつきは ±${comb.spread.toFixed(0)}% です。`+
@@ -1083,8 +1102,9 @@ function renderRanking(){
     rows.map(r=>{const has=r.best!=null;if(has)rank++;const g=r.last&&GAMES[r.last.game]||{dec:2};
       return `<tr class="${r.id===PROF?"me":""}"><td class="medal">${has?(medal[rank-1]||rank):"–"}</td><td>${esc(r.name)}${r.id===PROF?"（今のプレイヤー）":""}</td><td>${has?r.best+"点":"記録なし"}</td><td>${r.avg!=null?r.avg.toFixed(0)+"点":"–"}</td><td>${r.n}回</td><td>${r.last&&r.last.from>0?`${esc(r.last.gameName)} ${fmt(+r.last.from,g.dec)}`+(isFinite(playCm(r.last))?`（${playCm(r.last).toFixed(1)} cm/360°）`:""):"–"}</td></tr>`}).join("");
 }
-{const rh=renderHistory;renderHistory=function(){rh.apply(this,arguments);try{renderRanking()}catch(e){}}}
+{const rh=renderHistory;renderHistory=function(){rh.apply(this,arguments);try{renderRanking()}catch(e){}try{syncDrills()}catch(e){}}}
 renderRanking();
+try{syncDrills()}catch(e){}
 /* other players' records saved only in the account: fetch them once the account storage is ready */
 /* ---------- shared ranking: each viewer writes one document leaderboard/<their id> with a summary per player ---------- */
 let BOARD=[],boardLast="",boardT=0,boardSub=null,boardRO=false,boardMine=null;
