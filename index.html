@@ -29,7 +29,8 @@ header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-be
 h1{font-family:var(--f-display);font-size:30px;margin:0;letter-spacing:.01em;text-wrap:balance}
 h2{font-family:var(--f-display);font-size:18px;margin:0 0 10px;text-wrap:balance}
 .lead{color:var(--muted);margin:4px 0 0;max-width:62ch}
-.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pills{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pills .lang{width:auto;font-size:12px;padding:3px 6px;min-height:0}
 .player{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
 .player>label{font-weight:700;display:inline;margin:0}
 .player select{width:auto;flex:0 1 16em;min-width:9em;margin:0}
@@ -155,7 +156,7 @@ label.chk input{width:auto}
       <button type="button" class="ghost" id="profDel">削除</button>
       <form id="profForm" hidden><input id="profName" maxlength="20" placeholder="ユーザー名" autocomplete="off"><button type="submit" id="profOk">決定</button><button type="button" class="ghost" id="profCancel">やめる</button></form>
     </div>
-    <div class="pills"><span class="fair">ゲームには一切触れません</span><span class="fair" id="saveState">保存先を確認中…</span></div>
+    <div class="pills"><select id="langSel" class="lang" aria-label="言語 / Language"><option value="ja">日本語</option><option value="en">English</option></select><span class="fair">ゲームには一切触れません</span><span class="fair" id="saveState">保存先を確認中…</span></div>
   </header>
 
   <section class="panel setup" aria-label="今の設定">
@@ -347,22 +348,40 @@ label.chk input{width:auto}
 </div>
 
 <script>
+/* language: "ja" or "en" (shared by all players in this browser). Static text is swapped here; script text uses tx() */
+let LANG="ja";try{LANG=localStorage.getItem("sl-lang")||((navigator.language||"ja").toLowerCase().startsWith("ja")?"ja":"en")}catch(e){}
+if(LANG!=="en")LANG="ja";
+const EN=LANG==="en";
+function tx(ja,en){return EN?en:ja}
+(function(){
+  document.documentElement.lang=LANG;
+  if(!EN)return;
+  const D={"感度ラボ": "Sens Lab", "感度を少しずつ変えながら数分のエイムテストを行い、行き過ぎ・足りない・手ブレの傾向から合いそうな感度を提案します。結果はゲームの設定画面に自分で入力してください。": "Run a few minutes of aim tests while the sensitivity changes a little each round, and get a sensitivity suggestion based on your overshoot, stopping short and shake. Enter the result in your game settings yourself.", "プレイヤー": "Player", "名前を変える": "Rename", "削除": "Delete", "ユーザー名": "Username", "決定": "OK", "やめる": "Cancel", "ゲームには一切触れません": "Never touches your game", "保存先を確認中…": "Checking where to save…", "今の設定": "Current settings", "ゲーム": "Game", "1カウントあたりの角度（°）": "Degrees per count (°)", "今の感度": "Current sensitivity", "マウスDPI": "Mouse DPI", "ゲームのFOV": "Game FOV", "FOVの基準": "FOV type", "横（16:9）": "Horiz. 16:9", "横（4:3基準）": "Horiz. 4:3", "縦": "Height", "実際の横の視野": "Actual horizontal FOV", "振り向き（cm/360°）": "cm/360°", "照準（レティクル）": "Crosshair (reticle)", "テスト画面の照準を、ゲームでいつも使っている形に近づけられます": "Make the test crosshair look like the one you use in game", "照準のプレビュー": "Crosshair preview", "形": "Shape", "十字": "Cross", "十字＋中心点": "Cross + dot", "ドット": "Dot", "円": "Circle", "円＋中心点": "Circle + dot", "T字": "T shape", "色": "Colour", "線の長さ": "Line length", "太さ": "Thickness", "中心とのすき間": "Centre gap", "中心点の大きさ": "Dot size", "不透明度": "Opacity", "黒い縁取り": "Black outline", "初期設定に戻す": "Reset", "VALORANTのクロスヘアコード": "VALORANT crosshair code", "ゲームの「クロスヘア」設定でコピーしたコード（0;P;… の形）を貼ると、同じ照準になります。今の照準をコードにして、ゲームに読み込ませることもできます。": "Paste a code copied from the game's crosshair settings (looks like 0;P;…) to get the same crosshair. You can also turn this crosshair into a code and import it in the game.", "例：0;P;c;5;h;0;0l;4;0o;2;0a;1;0f;0;1b;0": "e.g. 0;P;c;5;h;0;0l;4;0o;2;0a;1;0f;0;1b;0", "読み込む": "Load", "今の照準をコードにする": "Make code from this crosshair", "コピー": "Copy", "的の色": "Target colour", "自由に選ぶ": "Pick any", "標準の色に戻す": "Standard colour", "効果音": "Sound effects", "的に当てたときの音を、フリック系と追いエイムで別々に付けられます": "Hit sounds, set separately for flicks and tracking", "フリック系の音": "Flick sounds", "フリック・精密ショット・連続切り替え・縦フリック・ドット停止で、当てたときに鳴ります。中心に当てると少し高い音になります。": "Plays on hits in Flick, Precision, Switching, Vertical flick and Dot stop. Centre hits sound a little higher.", "音の種類": "Sound type", "ポン": "Pop", "カチッ": "Click", "チン（ベル）": "Ding (bell)", "ドッ（低め）": "Thud (low)", "外したときも小さく鳴らす": "Quiet sound on misses too", "試しに鳴らす": "Test sound", "追いエイムの音": "Tracking sounds", "なめらか追従・切り返し追従で、照準が的に乗っている間だけ鳴ります。": "Plays only while your aim is on the target in Smooth tracking and Strafe tracking.", "カチカチ（連続）": "Ticking (repeated)", "ブーン（乗っている間ずっと）": "Hum (the whole time you are on target)", "音量": "Volume", "テストの内容": "Test contents", "テストの種目": "Test drills", "選んだ種目を、5ラウンドそれぞれで順番を変えて行います。ラウンドごとに感度が変わりますが、何倍かは終わるまで伏せます。": "The chosen drills run in a different order in each of the 5 rounds. The sensitivity changes every round, but the multiplier stays hidden until the end.", "1種目の長さ": "Length per drill", "短め（前回までと同じ）": "Short (same as before)", "標準（短めの約2倍）": "Standard (about 2× short)", "長め（短めの約3倍）": "Long (about 3× short)", "的が出る範囲": "Target area", "狭い（画面の中だけ）": "Narrow (on screen only)", "広い（画面の端から少し外まで）": "Wide (a little past the screen edges)", "とても広い（真横・斜め後ろまで）": "Very wide (to the sides and behind)", "的の大きさ": "Target size", "とても小さい（×0.5）": "Very small (×0.5)", "小さい（×0.7）": "Small (×0.7)", "やや小さい（×0.85）": "Slightly small (×0.85)", "標準（×1）": "Standard (×1)", "やや大きい（×1.2）": "Slightly large (×1.2)", "大きい（×1.5）": "Large (×1.5)", "とても大きい（×2）": "Very large (×2)", "同時フリックの的の数": "Targets in Multi flick", "3個": "3", "4個": "4", "5個": "5", "6個": "6", "8個": "8", "10個": "10", "背景のゼロ点（水色の点）を表示": "Show the zero point in the background (light blue dot)", "マウスパッドの範囲": "Mouse pad area", "マウスパッドの横と縦の大きさ（cm）を入力して登録します。テスト開始時のマウスの位置をパッドの真ん中（ゼロ点）とし、そこからパッドの端までを範囲にします。「端の余白」はマウス本体がはみ出さないための余裕です。的はその範囲の中だけに出ます。": "Enter your mouse pad width and height (cm) and register them. The mouse position when a test starts becomes the middle of the pad (zero point), and the area reaches to the pad edges. \"Edge margin\" is room so the mouse body does not go over the edge. Targets only appear inside that area.", "よくあるサイズ": "Common sizes", "よくあるサイズから選ぶ": "Pick a common size", "S（25×21cm）": "S (25×21 cm)", "M（36×30cm）": "M (36×30 cm)", "L（45×40cm）": "L (45×40 cm)", "XL（49×42cm）": "XL (49×42 cm)", "正方形（50×50cm）": "Square (50×50 cm)", "デスクマット（90×40cm）": "Desk mat (90×40 cm)", "大型デスクマット（120×60cm）": "Large desk mat (120×60 cm)", "横": "Width", "端の余白": "Edge margin", "このサイズで登録する": "Register this size", "登録を消す": "Remove", "的を範囲の中だけに出す": "Only show targets inside the area", "テスト中に範囲の線を表示": "Show the area lines during the test", "クリックしてテスト開始": "Click to start the test", "提案する感度": "Suggested sensitivity", "サンプル表示": "Sample", "ラウンド別の結果": "Results by round", "スコアは小さいほど良い。重み付けは試作版の仮置きです。": "Lower scores are better. The weights are provisional.", "みんなのランキング": "Shared ranking", "読み込み中…": "Loading…", "今のプレイヤーの名前と成績を、みんなのランキングに載せる": "Add this player's name and scores to the shared ranking", "このブラウザのプレイヤー": "Players in this browser", "成績（0〜100点）は、おすすめ感度に一番近いラウンドでの命中率・速さ・中心からのズレ・追従のズレをまとめた点数です。種目や的の大きさが違うと点数も変わるので、同じ設定で比べるのがおすすめです。「ベスト時の感度」は、ベスト成績を出したテストを始めたときに設定していた感度です。": "The score (0–100) combines hit rate, speed, offset from centre and tracking error in the round closest to the suggested sensitivity. Scores change with different drills and target sizes, so compare with the same settings. \"Sens at best\" is the sensitivity set when the best-scoring test started.", "これまでの記録からのおすすめ": "Recommendation from your records", "✔ 感度がほぼ固まりました。★の回どうしの差が小さいので、この感度で決めて、しばらく変えずに慣れるのがおすすめです。": "✔ Your sensitivity has nearly settled. The starred tests are close together, so pick this sensitivity and get used to it for a while without changing it.", "記録はこのブラウザの中だけに保存されます。別のPCやブラウザには引き継がれません。": "Records are saved only in this browser. They do not carry over to other PCs or browsers.", "記録をすべて消す": "Delete all records", "制作者 shiro": "Made by shiro"};
+  document.title="Sens Lab";
+  const fix={fovType:{v:"Vertical"}};
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+  while((n=w.nextNode())){const t=n.nodeValue.trim();if(!t)continue;
+    const opt=n.parentNode&&n.parentNode.tagName==="OPTION"&&n.parentNode.parentNode&&fix[n.parentNode.parentNode.id];
+    const e=opt&&opt[n.parentNode.value]||D[t];if(e!=null)n.nodeValue=n.nodeValue.replace(t,e)}
+  document.querySelectorAll("[placeholder],[aria-label],[title]").forEach(el=>["placeholder","aria-label","title"].forEach(a=>{const v=el.getAttribute(a);if(v&&D[v]!=null)el.setAttribute(a,D[v])}));
+})();
+function gN(k,n){return k==="custom"?tx("その他","Other"):GAMES[k]?GAMES[k].name:(n||"")}
 /* players: each player name has its own settings and records. "main" keeps the original keys */
-let PROFS={list:[{id:"main",name:"プレイヤー1"}],active:"main"};
+let PROFS={list:[{id:"main",name:tx("プレイヤー1","Player 1")}],active:"main"};
 try{const o=JSON.parse(localStorage.getItem("sl-profiles")||"null");if(o&&Array.isArray(o.list)&&o.list.length)PROFS=o}catch(e){}
 if(!PROFS.list.some(p=>p.id===PROFS.active))PROFS.active=PROFS.list[0].id;
 const PROF=PROFS.active;
 function PK(k){return PROF==="main"?k:k+"@"+PROF}
-function profName(){return(PROFS.list.find(p=>p.id===PROF)||{}).name||"プレイヤー"}
+function profName(){return(PROFS.list.find(p=>p.id===PROF)||{}).name||tx("プレイヤー","Player")}
 function storeProfs(){try{localStorage.setItem("sl-profiles",JSON.stringify(PROFS))}catch(e){}if(typeof DBX!=="undefined"&&DBX&&DBX.profs){DBX.profs.set({list:PROFS.list}).catch(()=>{})}}
 const GAMES={
  apex:{name:"APEX Legends",yaw:0.022,dec:2,fov:[90,"h43"],style:"track"},
  valorant:{name:"VALORANT",yaw:0.07,dec:3,fov:[103,"h169"],style:"tac"},
  cs2:{name:"CS2",yaw:0.022,dec:2,fov:[90,"h43"],style:"tac"},
  ow2:{name:"Overwatch 2",yaw:0.0066,dec:2,fov:[103,"h169"],style:"track"},
- fortnite:{name:"Fortnite（%）",yaw:0.005555,dec:1,fov:[80,"v"],style:"track"},
- cod:{name:"CoD（Warzone・BO6）",yaw:0.0066,dec:2,fov:[80,"h43"],style:"mil"},
- r6:{name:"R6 シージ",yaw:0.00572958,dec:1,fov:[60,"v"],style:"tac"},
+ fortnite:{name:tx("Fortnite（%）","Fortnite (%)"),yaw:0.005555,dec:1,fov:[80,"v"],style:"track"},
+ cod:{name:tx("CoD（Warzone・BO6）","CoD (Warzone / BO6)"),yaw:0.0066,dec:2,fov:[80,"h43"],style:"mil"},
+ r6:{name:tx("R6 シージ","Rainbow Six Siege"),yaw:0.00572958,dec:1,fov:[60,"v"],style:"tac"},
  destiny2:{name:"Destiny 2",yaw:0.0066,dec:2,fov:[90,"h169"],style:"track"},
  tf2:{name:"Team Fortress 2",yaw:0.022,dec:2,fov:[90,"h43"],style:"arena"},
  quake:{name:"Quake Champions",yaw:0.022,dec:2,fov:[100,"h169"],style:"arena"},
@@ -374,7 +393,7 @@ const GAMES={
  tarkov:{name:"Escape from Tarkov",yaw:0.125,dec:3,approx:true,fov:[50,"v"],style:"mil"},
  splitgate2:{name:"Splitgate 2",yaw:0.0111727,dec:2,approx:true,fov:[103,"h169"],style:"track"},
  roblox:{name:"Roblox",yaw:0.3979,dec:3,approx:true,fov:[70,"v"],style:"mix"},
- custom:{name:"その他（角度を入力）",yaw:0.022,dec:3,custom:true,fov:[103,"h169"],style:"mix"}
+ custom:{name:tx("その他（角度を入力）","Other (enter angle)"),yaw:0.022,dec:3,custom:true,fov:[103,"h169"],style:"mix"}
 };
 let MULTS=[0.7,0.85,1.0,1.15,1.3];
 /* the range of sensitivities to test narrows as records build up and settle, so the suggestion converges instead of wandering:
@@ -384,30 +403,30 @@ function testStage(){
   const n=typeof HIST!=="undefined"?HIST.filter(h=>h.perf!=null).length:0;
   let comb=null;try{comb=typeof combineHist==="function"?combineHist():null}catch(e){}
   const c=cfg(),cur=cm360(c.sens,c.g.yaw,c.dpi),near=comb&&comb.cm?Math.abs(cur/comb.cm-1):1;
-  if(n>=4&&near<0.12&&comb.spread<=15)return{w:0.1,label:"±10%（記録が安定してきたので、細かく測ります）"};
-  if(n>=2&&near<0.2)return{w:0.2,label:"±20%（記録がたまってきたので、少し狭めて測ります）"};
-  return{w:0.3,label:"±30%（まだ記録が少ないので、広く測ります）"};
+  if(n>=4&&near<0.12&&comb.spread<=15)return{w:0.1,label:tx("±10%（記録が安定してきたので、細かく測ります）","±10% (your records are steady, so it measures finely)")};
+  if(n>=2&&near<0.2)return{w:0.2,label:tx("±20%（記録がたまってきたので、少し狭めて測ります）","±20% (records are building up, so the range is a little narrower)")};
+  return{w:0.3,label:tx("±30%（まだ記録が少ないので、広く測ります）","±30% (few records yet, so it measures widely)")};
 }
 function multsFor(w){return[1-w,1-w/2,1,1+w/2,1+w].map(m=>+m.toFixed(3))}
 const DRILLS={
- flick:{name:"フリック",type:"click",n:6,dist:[8,35],r:1.3,desc:"離れた的に一気に合わせる。行き過ぎ・手前止まりを見る"},
- micro:{name:"精密ショット",type:"click",n:6,dist:[2,6],r:0.55,desc:"近くの小さい的。細かい調整と手ブレを見る"},
- switch:{name:"連続切り替え",type:"click",n:8,dist:[10,22],r:1.1,preview:true,desc:"次の的が薄く見える。撃ったらすぐ次へ"},
- vert:{name:"縦フリック",type:"click",n:5,dist:[8,20],r:1.2,vertical:true,desc:"上下方向の合わせ。縦の感度の合い方を見る"},
- dot:{name:"ドット停止",type:"stop",n:8,dist:[6,25],r:0.8,snap:5,desc:"光ったドットに照準を合わせ、ドットの上でクリックすると次へ。最初に止まった位置と中心のズレを測る"},
- multi:{name:"同時フリック",type:"click",multi:6,n:15,dist:[2,16],r:1.4,desc:"同時に出ている複数の的を好きな順にクリックして消していく。消した瞬間、別の場所に新しい的が出る"},
- smooth:{name:"なめらか追従",type:"track",ms:6000,r:1.8,desc:"ゆっくり動く縦長の的に照準を乗せ続ける"},
- strafe:{name:"切り返し追従",type:"track",ms:6000,r:1.5,desc:"左右に急に向きを変える縦長の的を追う（ADADのような動き）"}
+ flick:{name:tx("フリック","Flick"),type:"click",n:6,dist:[8,35],r:1.3,desc:tx("離れた的に一気に合わせる。行き過ぎ・手前止まりを見る","Snap to a distant target in one move. Checks overshoot and stopping short")},
+ micro:{name:tx("精密ショット","Precision"),type:"click",n:6,dist:[2,6],r:0.55,desc:tx("近くの小さい的。細かい調整と手ブレを見る","Small nearby targets. Checks fine adjustment and shake")},
+ switch:{name:tx("連続切り替え","Switching"),type:"click",n:8,dist:[10,22],r:1.1,preview:true,desc:tx("次の的が薄く見える。撃ったらすぐ次へ","The next target is shown faintly. Shoot, then move straight on")},
+ vert:{name:tx("縦フリック","Vertical flick"),type:"click",n:5,dist:[8,20],r:1.2,vertical:true,desc:tx("上下方向の合わせ。縦の感度の合い方を見る","Up and down aiming. Checks how your vertical sensitivity fits")},
+ dot:{name:tx("ドット停止","Dot stop"),type:"stop",n:8,dist:[6,25],r:0.8,snap:5,desc:tx("光ったドットに照準を合わせ、ドットの上でクリックすると次へ。最初に止まった位置と中心のズレを測る","Aim at the lit dot and click on it to go on. Measures how far from centre you first stopped")},
+ multi:{name:tx("同時フリック","Multi flick"),type:"click",multi:6,n:15,dist:[2,16],r:1.4,desc:tx("同時に出ている複数の的を好きな順にクリックして消していく。消した瞬間、別の場所に新しい的が出る","Several targets at once; clear them in any order. Each cleared target is replaced elsewhere at once")},
+ smooth:{name:tx("なめらか追従","Smooth tracking"),type:"track",ms:6000,r:1.8,desc:tx("ゆっくり動く縦長の的に照準を乗せ続ける","Keep your aim on a slowly moving tall target")},
+ strafe:{name:tx("切り返し追従","Strafe tracking"),type:"track",ms:6000,r:1.5,desc:tx("左右に急に向きを変える縦長の的を追う（ADADのような動き）","Follow a tall target that suddenly changes direction (like ADAD strafing)")}
 };
 const DEFAULT_DRILLS=Object.keys(DRILLS);
 /* how each kind of game shapes the drills: target size (rMul), target speed (sp), flick distance (dMul),
    how spread out targets are vertically (pm), tracking length (tMul), and which drills are on by default */
 const STYLES={
- tac:{name:"タクティカル系",why:"頭の高さの小さい的と、止まった状態からの素早い合わせを重視。動く的は遅めで、覗き合い（ADAD）を想定",rMul:0.7,sp:0.75,dMul:0.9,pm:0.25,tMul:0.8,drills:["flick","micro","switch","dot","strafe"]},
- track:{name:"トラッキング系",why:"大きめで速く動く的を追い続ける力を重視。ジャンプや高低差を想定して縦の動きも多め",rMul:1.25,sp:1.35,dMul:1.1,pm:0.8,tMul:1.5,drills:["smooth","strafe","switch","flick","vert"]},
- mil:{name:"ミリタリー系",why:"中くらいの的への素早い合わせと切り替えを重視。追従は標準",rMul:1.0,sp:1.0,dMul:1.0,pm:0.5,tMul:1.0,drills:["flick","switch","micro","smooth","dot","multi"]},
- arena:{name:"アリーナ系",why:"とても速い的と大きな振り向きを重視",rMul:1.15,sp:1.7,dMul:1.35,pm:0.7,tMul:1.3,drills:["flick","strafe","smooth","vert","switch","multi"]},
- mix:{name:"バランス型",why:"すべての種目を標準の設定で行う",rMul:1,sp:1,dMul:1,pm:0.6,tMul:1,drills:DEFAULT_DRILLS}
+ tac:{name:tx("タクティカル系","Tactical"),why:tx("頭の高さの小さい的と、止まった状態からの素早い合わせを重視。動く的は遅めで、覗き合い（ADAD）を想定","Focuses on small head-height targets and quick aim from a standstill. Moving targets are slower, like peek fights (ADAD)"),rMul:0.7,sp:0.75,dMul:0.9,pm:0.25,tMul:0.8,drills:["flick","micro","switch","dot","strafe"]},
+ track:{name:tx("トラッキング系","Tracking"),why:tx("大きめで速く動く的を追い続ける力を重視。ジャンプや高低差を想定して縦の動きも多め","Focuses on following larger, fast targets. More vertical movement for jumps and height changes"),rMul:1.25,sp:1.35,dMul:1.1,pm:0.8,tMul:1.5,drills:["smooth","strafe","switch","flick","vert"]},
+ mil:{name:tx("ミリタリー系","Military"),why:tx("中くらいの的への素早い合わせと切り替えを重視。追従は標準","Focuses on quick aim and switching on medium targets. Standard tracking"),rMul:1.0,sp:1.0,dMul:1.0,pm:0.5,tMul:1.0,drills:["flick","switch","micro","smooth","dot","multi"]},
+ arena:{name:tx("アリーナ系","Arena"),why:tx("とても速い的と大きな振り向きを重視","Focuses on very fast targets and big turns"),rMul:1.15,sp:1.7,dMul:1.35,pm:0.7,tMul:1.3,drills:["flick","strafe","smooth","vert","switch","multi"]},
+ mix:{name:tx("バランス型","Balanced"),why:tx("すべての種目を標準の設定で行う","Runs every drill with standard settings"),rMul:1,sp:1,dMul:1,pm:0.6,tMul:1,drills:DEFAULT_DRILLS}
 };
 function styleOf(){const g=GAMES[$("game").value];return STYLES[(g&&g.style)||"mix"]}
 function effDrills(){const S=styleOf();return Object.fromEntries(Object.entries(DRILLS).map(([k,d])=>[k,{...d,r:d.r*S.rMul*TSIZE,
@@ -434,7 +453,7 @@ function applyGameFov(){const g=GAMES[$("game").value];if(g&&g.fov){$("fov").val
 $("game").addEventListener("change",applyGameFov);
 function applyStyle(setDrills){const S=styleOf();if(setDrills){SEL=S.drills.slice()}
   if(typeof syncDrills==="function")syncDrills();
-  $("styleNote").textContent=`${GAMES[$("game").value].name.replace(" ※","")} は「${S.name}」の設定で測ります：${S.why}。的の大きさ ×${S.rMul}、動く速さ ×${S.sp}。ゲームを選ぶと、そのゲーム向けの種目に自動で切り替わります（あとから自由に変えられます）。`}
+  $("styleNote").textContent=tx(`${GAMES[$("game").value].name.replace(" ※","")} は「${S.name}」の設定で測ります：${S.why}。的の大きさ ×${S.rMul}、動く速さ ×${S.sp}。ゲームを選ぶと、そのゲーム向けの種目に自動で切り替わります（あとから自由に変えられます）。`,`${GAMES[$("game").value].name.replace(" ※","")} is measured with the "${S.name}" setup: ${S.why}. Target size ×${S.rMul}, movement speed ×${S.sp}. Choosing a game switches to the drills for that game (you can change them freely afterwards).`)}
 $("game").addEventListener("change",()=>applyStyle(true));
 ["fov","fovType"].forEach(id=>$(id).addEventListener("input",updateFov));
 /* world (yaw,pitch in deg) -> screen; null if behind camera */
@@ -445,7 +464,7 @@ function proj(y,p){
   if(z2<0.05)return null;return[W/2+F*x/z2,H/2-F*y2/z2,z2];
 }
 
-function cfg(){const key=$("game").value,base=GAMES[key];const g=base.custom?{...base,name:"その他",yaw:+$("yaw").value||0.022}:base;$("yawWrap").hidden=!base.custom;return{g,key,sens:+$("sens").value||1,dpi:+$("dpi").value||800}}
+function cfg(){const key=$("game").value,base=GAMES[key];const g=base.custom?{...base,name:tx("その他","Other"),yaw:+$("yaw").value||0.022}:base;$("yawWrap").hidden=!base.custom;return{g,key,sens:+$("sens").value||1,dpi:+$("dpi").value||800}}
 function cm360(sens,yaw,dpi){return 360/(sens*yaw*dpi)*2.54}
 function fmt(v,d){return (+v).toFixed(d)}
 function updateSetup(){const c=cfg();$("cm360").textContent=fmt(cm360(c.sens,c.g.yaw,c.dpi),1);$("edpi").textContent=Math.round(c.sens*c.dpi)}
@@ -481,8 +500,8 @@ function syncDrills(){
   Object.keys(DRILLS).forEach(k=>$("d-"+k).checked=SEL.includes(k));
   const sec=MULTS.length*(1.5+SEL.reduce((t,k)=>t+drillSecs(k),0));
   let stg="";try{stg=testStage().label}catch(e){}
-  $("drillTime").textContent=SEL.length?`${SEL.length}種目 × 5ラウンドで、およそ${Math.max(1,Math.round(sec/60))}分です。`+(stg?`今回のラウンドごとの感度の幅：${stg}`:""):"種目を1つ以上選んでください。";
-  $("ovSub").textContent=SEL.length?`5ラウンド × ${SEL.length}種目（約${Math.max(1,Math.round(sec/60))}分）。種目の順番はラウンドごとに変わります。Escで中断できます。`:"上の「テストの種目」で1つ以上選んでください。";
+  $("drillTime").textContent=SEL.length?tx(`${SEL.length}種目 × 5ラウンドで、およそ${Math.max(1,Math.round(sec/60))}分です。`,`${SEL.length} drills × 5 rounds, about ${Math.max(1,Math.round(sec/60))} min. `)+(stg?tx(`今回のラウンドごとの感度の幅：${stg}`,`Sensitivity range per round this time: ${stg}`):""):tx("種目を1つ以上選んでください。","Choose at least one drill.");
+  $("ovSub").textContent=SEL.length?tx(`5ラウンド × ${SEL.length}種目（約${Math.max(1,Math.round(sec/60))}分）。種目の順番はラウンドごとに変わります。Escで中断できます。`,`5 rounds × ${SEL.length} drills (about ${Math.max(1,Math.round(sec/60))} min). The drill order changes each round. Press Esc to pause.`):tx("上の「テストの種目」で1つ以上選んでください。","Choose at least one drill under \"Test drills\" above.");
   try{localStorage.setItem(PK("sl-drills"),JSON.stringify(SEL))}catch(e){}
   if(typeof schedSync==="function")schedSync();
 }
@@ -615,7 +634,7 @@ function startOrResume(){
   const rg=$("range");
   if(!document.fullscreenElement&&rg.requestFullscreen){try{const f=rg.requestFullscreen({navigationUI:"hide"});if(f&&f.catch)f.catch(()=>{})}catch(e){}}
 }
-document.addEventListener("pointerlockerror",()=>{if(st&&st.phase!=="done"&&document.pointerLockElement!==cv){st.paused=true;showOv("もう一度クリック","全画面になりました。クリックするとテストが始まります。")}});
+document.addEventListener("pointerlockerror",()=>{if(st&&st.phase!=="done"&&document.pointerLockElement!==cv){st.paused=true;showOv(tx("もう一度クリック","Click again"),tx("全画面になりました。クリックするとテストが始まります。","Now in full screen. Click to start the test."))}});
 document.addEventListener("pointerlockchange",()=>{
   locked=document.pointerLockElement===cv;
   if(CAL){if(locked){CAL.armed=true;CAL.x=0;CAL.y=0;$("ov").hidden=true}else if(CAL.armed)endCal(false);return}
@@ -625,9 +644,9 @@ document.addEventListener("pointerlockchange",()=>{
 });
 function showOv(t,s,btns){$("ov").innerHTML=`<div class="box"><strong>${t}</strong><small>${s}</small>${btns?`<div class="ovbtns">${btns}</div>`:""}</div>`;$("ov").hidden=false}
 function showPause(){
-  const name=st&&st.cur?st.DR[st.cur].name:"この種目";
-  showOv("一時停止中","画面をクリックすると続きから再開します。",
-    `<button type="button" id="btnRedo">「${name}」をやり直す</button><button type="button" class="ghost" id="btnRestart">最初からやり直す</button>`);
+  const name=st&&st.cur?st.DR[st.cur].name:tx("この種目","this drill");
+  showOv(tx("一時停止中","Paused"),tx("画面をクリックすると続きから再開します。","Click the screen to carry on where you stopped."),
+    tx(`<button type="button" id="btnRedo">「${name}」をやり直す</button><button type="button" class="ghost" id="btnRestart">最初からやり直す</button>`,`<button type="button" id="btnRedo">Redo "${name}"</button><button type="button" class="ghost" id="btnRestart">Start over</button>`));
   $("btnRedo").onclick=e=>{e.stopPropagation();redoDrill();startOrResume()};
   $("btnRestart").onclick=e=>{e.stopPropagation();st=null;startOrResume()};
 }
@@ -740,7 +759,7 @@ function stepInner(now){
 
 let COL={};
 /* target colour: null = the theme's standard colour */
-const TCOLS=[["#ff5a3c","赤"],["#ff9f1c","オレンジ"],["#ffe14d","黄"],["#3ddc84","緑"],["#2ee6d6","シアン"],["#4d8bff","青"],["#b36bff","紫"],["#ff4fd8","ピンク"],["#ffffff","白"]];
+const TCOLS=[["#ff5a3c",tx("赤","Red")],["#ff9f1c",tx("オレンジ","Orange")],["#ffe14d",tx("黄","Yellow")],["#3ddc84",tx("緑","Green")],["#2ee6d6",tx("シアン","Cyan")],["#4d8bff",tx("青","Blue")],["#b36bff",tx("紫","Purple")],["#ff4fd8",tx("ピンク","Pink")],["#ffffff",tx("白","White")]];
 let TGT_COL=null;
 try{const v=localStorage.getItem(PK("sl-tcol"));if(/^#[0-9a-f]{6}$/i.test(v||""))TGT_COL=v}catch(e){}
 function setTcol(v){TGT_COL=v;try{localStorage.setItem(PK("sl-tcol"),v||"")}catch(e){}syncTcol();if(typeof schedSync==="function")schedSync()}
@@ -762,13 +781,13 @@ function padObj(){return{zeroOn:ZERO_ON,pad:PAD,padOn:PAD_ON,padShow:PAD_SHOW}}
 function savePad(){try{localStorage.setItem(PK("sl-pad"),JSON.stringify(padObj()))}catch(e){}if(typeof schedSync==="function")schedSync();syncPadUI()}
 function syncPadUI(){
   $("zeroOn").checked=ZERO_ON;$("padOn").checked=PAD_ON;$("padOn").disabled=!PAD;$("padShow").checked=PAD_SHOW;$("padClear").hidden=!PAD;
-  $("padCal").textContent=PAD?"このサイズで登録し直す":"このサイズで登録する";
+  $("padCal").textContent=PAD?tx("このサイズで登録し直す","Register this size again"):tx("このサイズで登録する","Register this size");
   if(PAD&&PAD.w){if(document.activeElement!==$("padW"))$("padW").value=PAD.w;if(document.activeElement!==$("padH"))$("padH").value=PAD.h;if(document.activeElement!==$("padM"))$("padM").value=PAD.m}
-  if(!PAD){$("padState").textContent="未登録";return}
+  if(!PAD){$("padState").textContent=tx("未登録","Not registered");return}
   if(PAD.w){const k=cfg().sens*cfg().g.yaw,poly=padDegK(k),xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]);
-    $("padState").textContent=`登録済み（${PAD.w}×${PAD.h}cm・余白${PAD.m}cm／今の感度で横 約${(Math.max(...xs)-Math.min(...xs)).toFixed(0)}°・縦 約${(Math.max(...ys)-Math.min(...ys)).toFixed(0)}°）`;return}
+    $("padState").textContent=tx(`登録済み（${PAD.w}×${PAD.h}cm・余白${PAD.m}cm／今の感度で横 約${(Math.max(...xs)-Math.min(...xs)).toFixed(0)}°・縦 約${(Math.max(...ys)-Math.min(...ys)).toFixed(0)}°）`,`Registered (${PAD.w}×${PAD.h} cm, margin ${PAD.m} cm / at this sensitivity about ${(Math.max(...xs)-Math.min(...xs)).toFixed(0)}° wide, ${(Math.max(...ys)-Math.min(...ys)).toFixed(0)}° tall)`);return}
   const k=cfg().sens*cfg().g.yaw,poly=padDegK(k),xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]);
-  $("padState").textContent=`登録済み（${PAD.pts.length}点・今の感度で横 約${(Math.max(...xs)-Math.min(...xs)).toFixed(0)}°／縦 約${(Math.max(...ys)-Math.min(...ys)).toFixed(0)}°）`;
+  $("padState").textContent=tx(`登録済み（${PAD.pts.length}点・今の感度で横 約${(Math.max(...xs)-Math.min(...xs)).toFixed(0)}°／縦 約${(Math.max(...ys)-Math.min(...ys)).toFixed(0)}°）`,`Registered (${PAD.pts.length} points, at this sensitivity about ${(Math.max(...xs)-Math.min(...xs)).toFixed(0)}° wide / ${(Math.max(...ys)-Math.min(...ys)).toFixed(0)}° tall)`);
 }
 /* the pad outline is stored in mouse counts from the pad centre, so it follows the sensitivity of each round */
 function padDegK(k){const sc=(cfg().dpi||800)/(PAD.dpi||cfg().dpi||800);return PAD.pts.map(([x,y])=>[x*sc*k,-y*sc*k])}
@@ -802,7 +821,7 @@ function drawPadMap(ink){
   ctx.fillStyle=ZERO_COL;ctx.beginPath();ctx.arc(cx,cy,3,0,Math.PI*2);ctx.fill();
   const mx=view.y/k,my=-view.p/k,X=Math.max(cx-mw/2,Math.min(cx+mw/2,cx+mx*S)),Y=Math.max(cy-mh/2,Math.min(cy+mh/2,cy+my*S));
   ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(X,Y,3.5,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle="#fff";ctx.font="600 11px system-ui,sans-serif";ctx.textAlign="left";ctx.fillText(`マウスパッド上の位置　命中 ${hits.length}`,cx-mw/2-2,cy-mh/2-9);
+  ctx.fillStyle="#fff";ctx.font="600 11px system-ui,sans-serif";ctx.textAlign="left";ctx.fillText(tx(`マウスパッド上の位置　命中 ${hits.length}`,`Position on the mouse pad   hits ${hits.length}`),cx-mw/2-2,cy-mh/2-9);
   ctx.restore();
 }
 /* the pad range on screen: straight lines between its corners while they are all in view, so it reads as a rectangle around the zero point */
@@ -820,7 +839,7 @@ function drawPoly(poly,closed,col,alpha,dash){
 function startCal(){
   st=null;CAL={pts:[],x:0,y:0,k:cfg().sens*cfg().g.yaw,armed:false};view.y=0;view.p=0;
   $("range").scrollIntoView({behavior:"smooth",block:"center"});
-  showOv("マウスパッドの範囲を登録","マウスをパッドの真ん中に置いてから、ここをクリックしてください。そこがゼロ点になります。");
+  showOv(tx("マウスパッドの範囲を登録","Register the mouse pad area"),tx("マウスをパッドの真ん中に置いてから、ここをクリックしてください。そこがゼロ点になります。","Put the mouse in the middle of the pad, then click here. That becomes the zero point."));
 }
 function lockAndFull(){
   const p=cv.requestPointerLock?.({unadjustedMovement:true});
@@ -831,8 +850,8 @@ function lockAndFull(){
 function endCal(save){
   const c=CAL;CAL=null;
   if(save&&c&&c.pts.length>=3){PAD={pts:c.pts.map(q=>[Math.round(q[0]),Math.round(q[1])]),dpi:cfg().dpi};PAD_ON=true;savePad();
-    showOv("範囲を登録しました",`${c.pts.length}点の範囲を登録しました。「的を範囲の中だけに出す」がONになっています。クリックでテストを始められます。`)}
-  else showOv("登録をやめました","範囲は変わっていません。クリックでテストを始められます。");
+    showOv(tx("範囲を登録しました","Area registered"),tx(`${c.pts.length}点の範囲を登録しました。「的を範囲の中だけに出す」がONになっています。クリックでテストを始められます。`,`Registered an area of ${c.pts.length} points. \"Only show targets inside the area\" is now on. Click to start the test.`))}
+  else showOv(tx("登録をやめました","Registration cancelled"),tx("範囲は変わっていません。クリックでテストを始められます。","The area has not changed. Click to start the test."));
   try{document.exitPointerLock?.()}catch(e){}
   if(document.fullscreenElement){try{document.exitFullscreen().catch(()=>{})}catch(e){}}
 }
@@ -843,9 +862,9 @@ function drawCal(ink){
   if(poly.length>=2)drawPoly([[view.y,view.p],poly[0]],false,ZERO_COL,.45,[6,6]);
   ctx.fillStyle=ZERO_COL;poly.forEach(([y,p])=>{const q=proj(y,p);if(q){ctx.beginPath();ctx.arc(q[0],q[1],4,0,Math.PI*2);ctx.fill()}});
   ctx.fillStyle=ink;ctx.textAlign="center";ctx.font="600 18px 'Noto Sans JP',sans-serif";
-  ctx.fillText(CAL.armed?"パッドの端に沿ってマウスを動かし、角や端ごとにクリック":"クリックで登録を始めます",W/2,62);
+  ctx.fillText(CAL.armed?tx("パッドの端に沿ってマウスを動かし、角や端ごとにクリック","Move the mouse along the pad edges and click at each corner or edge"):tx("クリックで登録を始めます","Click to start registering"),W/2,62);
   ctx.font="400 15px 'Noto Sans JP',sans-serif";
-  ctx.fillText(`${CAL.pts.length}点　Enter: 完了（3点以上）　Backspace: 1つ戻す　Esc: やめる`,W/2,90);
+  ctx.fillText(tx(`${CAL.pts.length}点　Enter: 完了（3点以上）　Backspace: 1つ戻す　Esc: やめる`,`${CAL.pts.length} points   Enter: finish (3 or more)   Backspace: undo   Esc: cancel`),W/2,90);
 }
 function draw(now){
   const {bg,grid,ink}=COL,tc=TGT_COL||COL.tc;
@@ -898,7 +917,7 @@ function draw(now){
       const ex=W/2+Math.cos(ang)*(W/2-36),ey=H/2+Math.sin(ang)*(H/2-36);
       ctx.save();ctx.translate(ex,ey);ctx.rotate(ang);ctx.fillStyle=tc;ctx.globalAlpha=.85;ctx.beginPath();ctx.moveTo(16,0);ctx.lineTo(-10,-11);ctx.lineTo(-10,11);ctx.closePath();ctx.fill();ctx.restore()}}
   // how far the aim dot stopped from the background dot
-  if(st&&st.flash&&now-st.flash.t<700){ctx.globalAlpha=1-(now-st.flash.t)/700;ctx.fillStyle=ink;ctx.font="600 16px 'JetBrains Mono',monospace";ctx.textAlign="center";ctx.fillText(st.flash.timeout?`時間切れ（8秒以内に止まれず）`:st.flash.miss?`外し　外枠から +${st.flash.edge.toFixed(2)}°`:st.flash.zone?`${st.flash.zone==="in"?"中心ヒット":"外枠ヒット"}　中心から ${st.flash.off.toFixed(2)}°`:`中心 ${st.flash.off.toFixed(2)}°　外枠 ${st.flash.edge>0?"+"+st.flash.edge.toFixed(2)+"°":"内側"}`,W/2,H-28);ctx.globalAlpha=1}
+  if(st&&st.flash&&now-st.flash.t<700){ctx.globalAlpha=1-(now-st.flash.t)/700;ctx.fillStyle=ink;ctx.font="600 16px 'JetBrains Mono',monospace";ctx.textAlign="center";ctx.fillText(st.flash.timeout?tx(`時間切れ（8秒以内に止まれず）`,`Time out (did not stop within 8 s)`):st.flash.miss?tx(`外し　外枠から +${st.flash.edge.toFixed(2)}°`,`Miss   +${st.flash.edge.toFixed(2)}° outside the edge`):st.flash.zone?`${st.flash.zone==="in"?tx("中心ヒット","Centre hit"):tx("外枠ヒット","Edge hit")}　${tx("中心から","from centre")} ${st.flash.off.toFixed(2)}°`:`${tx("中心","Centre")} ${st.flash.off.toFixed(2)}°　${tx("外枠","Edge")} ${st.flash.edge>0?"+"+st.flash.edge.toFixed(2)+"°":tx("内側","inside")}`,W/2,H-28);ctx.globalAlpha=1}
   if(padActive()&&PAD_SHOW&&st.phase!=="done"){drawPadRect(padPoly());drawPadMap(ink)}
   if(CAL)drawCal(ink);
   // crosshair
@@ -907,12 +926,12 @@ function draw(now){
   if(st&&st.phase!=="done"){
     setHud(true);
     const R=st.rounds[st.round],D=st.DR[st.cur];
-    setText("hudL",`ラウンド ${st.round+1}/${MULTS.length}　種目 ${st.di+1}/${st.queue.length}`+(rawOK?"":"　※生入力なし")+"　R: やり直し");
-    setText("hudR",st.phase==="intro"?"準備…":st.phase==="label"?D.name:D.type!=="track"?(false?``:`${D.name} ${st.count}/${nOf(D)}　外し ${R.misses}`):`${D.name} 残り${Math.max(0,(msOf(D)-(now-st.phaseT))/1000).toFixed(1)}秒`);
+    setText("hudL",tx(`ラウンド ${st.round+1}/${MULTS.length}　種目 ${st.di+1}/${st.queue.length}`,`Round ${st.round+1}/${MULTS.length}   Drill ${st.di+1}/${st.queue.length}`)+(rawOK?"":tx("　※生入力なし","   *no raw input"))+tx("　R: やり直し","   R: redo"));
+    setText("hudR",st.phase==="intro"?tx("準備…","Get ready…"):st.phase==="label"?D.name:D.type!=="track"?(false?``:tx(`${D.name} ${st.count}/${nOf(D)}　外し ${R.misses}`,`${D.name} ${st.count}/${nOf(D)}   misses ${R.misses}`)):tx(`${D.name} 残り${Math.max(0,(msOf(D)-(now-st.phaseT))/1000).toFixed(1)}秒`,`${D.name} ${Math.max(0,(msOf(D)-(now-st.phaseT))/1000).toFixed(1)} s left`));
     ctx.fillStyle=ink;ctx.textAlign="center";
     if(st.phase==="intro"){ctx.font="600 34px 'Space Grotesk',sans-serif";ctx.fillText(`ROUND ${st.round+1}`,W/2,74)}
     if(st.phase==="label"){ctx.font="700 30px 'Noto Sans JP',sans-serif";ctx.fillText(D.name,W/2,66);ctx.font="400 18px 'Noto Sans JP',sans-serif";ctx.fillText(D.desc,W/2,98)}
-  }else if(CAL){setHud(true);setText("hudL","マウスパッドの範囲を登録中");setText("hudR","")}
+  }else if(CAL){setHud(true);setText("hudL",tx("マウスパッドの範囲を登録中","Registering the mouse pad area"));setText("hudR","")}
   else setHud(false);
 }
 
@@ -961,10 +980,10 @@ function summarize(rounds){
   // does the overshoot before the shot grow with sensitivity? (slope of overshoot amount vs ln multiplier)
   const ov=rows.filter(r=>isFinite(r.ovAmt)),ovSlope=ov.length>2?(()=>{const mx=mean(ov.map(r=>Math.log(r.m))),my=mean(ov.map(r=>r.ovAmt));const sxx=ov.reduce((a,r)=>a+(Math.log(r.m)-mx)**2,0);return sxx?ov.reduce((a,r)=>a+(Math.log(r.m)-mx)*(r.ovAmt-my),0)/sxx:0})():0;
   let biasNote="";
-  if(bias>0.15){best*=0.95;biasNote="全体的に行き過ぎが多いので、少しだけ下げ寄りにしています。"}
-  else if(bias<-0.15){best*=1.05;biasNote="全体的に手前で止まることが多いので、少しだけ上げ寄りにしています。"}
+  if(bias>0.15){best*=0.95;biasNote=tx("全体的に行き過ぎが多いので、少しだけ下げ寄りにしています。","You overshot often overall, so the result leans slightly lower. ")}
+  else if(bias<-0.15){best*=1.05;biasNote=tx("全体的に手前で止まることが多いので、少しだけ上げ寄りにしています。","You often stopped short overall, so the result leans slightly higher. ")}
   {const near=rows.reduce((a,r)=>Math.abs(Math.log(r.m/best))<Math.abs(Math.log(a.m/best))?r:a);
-    if(ovSlope>0.15&&isFinite(near.ovAmt)&&near.ovAmt>0.08&&bias<=0.15){best*=0.97;biasNote+="感度が上がるほど撃つ前に的を通り過ぎる量が増えていたので、少し下げ寄りにしています。"}}
+    if(ovSlope>0.15&&isFinite(near.ovAmt)&&near.ovAmt>0.08&&bias<=0.15){best*=0.97;biasNote+=tx("感度が上がるほど撃つ前に的を通り過ぎる量が増えていたので、少し下げ寄りにしています。","You passed the target more before shooting as sensitivity went up, so the result leans a little lower. ")}}
   best=Math.max(mLo,Math.min(mHi,best));
   const ssTot=ys.reduce((s,y)=>s+(y-mean(ys))**2,0),ssRes=q?xs.reduce((s,x,i)=>s+(ys[i]-(q[0]*x*x+q[1]*x+q[2]))**2,0):ssTot;
   const r2=ssTot?1-ssRes/ssTot:0;
@@ -975,27 +994,27 @@ function solve3(A,b){const M=A.map((r,i)=>[...r,b[i]]);for(let i=0;i<3;i++){let 
 function finish(){
   st.phase="done";document.exitPointerLock?.();if(document.fullscreenElement){try{document.exitFullscreen().catch(()=>{})}catch(e){}}
   const res=summarize(st.rounds);render(res,false);saveHistory(res);
-  showOv("テスト完了","下に結果を出しました。もう一度測るにはクリックしてください。");
+  showOv(tx("テスト完了","Test complete"),tx("下に結果を出しました。もう一度測るにはクリックしてください。","Your results are below. Click to measure again."));
   st=null;
 }
 
 function render(res,sample){
   lastRes=res;lastSample=sample;const c=cfg();$("sampleBadge").hidden=!sample;
   const ns=c.sens*res.best,pct=(res.best-1)*100,keep=Math.abs(pct)<DEADZONE;
-  $("recoSens").textContent=`${c.g.name} ${fmt(keep?c.sens:ns,c.g.dec)}`+(keep?"（そのまま）":"");
-  $("recoDelta").textContent=keep?`差は ${pct>=0?"+":""}${pct.toFixed(1)}% と小さいので、今の感度のままで大丈夫です　・　${fmt(cm360(c.sens,c.g.yaw,c.dpi),1)} cm/360°`:
-    `今の ${fmt(c.sens,c.g.dec)} から ${pct>=0?"+":""}${pct.toFixed(0)}%　・　${fmt(cm360(ns,c.g.yaw,c.dpi),1)} cm/360°　・　eDPI ${Math.round(ns*c.dpi)}`;
+  $("recoSens").textContent=`${c.g.name} ${fmt(keep?c.sens:ns,c.g.dec)}`+(keep?tx("（そのまま）"," (keep)"):"");
+  $("recoDelta").textContent=keep?tx(`差は ${pct>=0?"+":""}${pct.toFixed(1)}% と小さいので、今の感度のままで大丈夫です　・　${fmt(cm360(c.sens,c.g.yaw,c.dpi),1)} cm/360°`,`The difference is small (${pct>=0?"+":""}${pct.toFixed(1)}%), so your current sensitivity is fine  ·  ${fmt(cm360(c.sens,c.g.yaw,c.dpi),1)} cm/360°`):
+    tx(`今の ${fmt(c.sens,c.g.dec)} から ${pct>=0?"+":""}${pct.toFixed(0)}%　・　${fmt(cm360(ns,c.g.yaw,c.dpi),1)} cm/360°　・　eDPI ${Math.round(ns*c.dpi)}`,`${pct>=0?"+":""}${pct.toFixed(0)}% from your current ${fmt(c.sens,c.g.dec)}  ·  ${fmt(cm360(ns,c.g.yaw,c.dpi),1)} cm/360°  ·  eDPI ${Math.round(ns*c.dpi)}`);
   const b=res.rows.reduce((a,r)=>Math.abs(r.m-res.best)<Math.abs(a.m-res.best)?r:a);
-  $("recoWhy").textContent=(sample?"これは仮のデータで描いた見本です。テストを終えると自分の結果に置き換わります。":"")+
-    (isFinite(b.ttk)?`一番近い ×${b.m} のラウンドでは、合わせる時間の中央値 ${Math.round(b.ttk)}ms、行き過ぎ ${Math.round(b.over*100)}%、手前で止まる ${Math.round(b.under*100)}%`+(isFinite(b.land)?`、止まった位置と的の中心のズレ ${b.land.toFixed(2)}°`:"")+(isFinite(b.edge)?`、外枠からはみ出した量 平均 ${b.edge.toFixed(2)}°`:"")+(isFinite(b.hitC)?`、当てた位置は中心から的の半径の ${Math.round(b.hitC*100)}%`:"")+(isFinite(b.inner)?`、中心ヒット ${Math.round(b.inner*100)}%`:""):`一番近い ×${b.m} のラウンドでは`)+(isFinite(b.err)?`、追従の平均ズレ ${b.err.toFixed(2)}°（外枠の外に出た量 ${isFinite(b.trkEdge)?b.trkEdge.toFixed(2):"–"}°）`:"")+"でした。"+
-    (isFinite(b.ovAmt)?`撃つ前の軌道は、的を通り過ぎた量が移動距離の ${Math.round(b.ovAmt*100)}%、的の近くで向きを戻した回数 平均 ${isFinite(b.rev)?b.rev.toFixed(1):"–"}回`+(isFinite(b.corr)?`、的に近づいてから撃つまで ${Math.round(b.corr)}ms`:"")+(isFinite(b.path)?`、まっすぐより ${Math.round((b.path-1)*100)}% 遠回り`:"")+"でした。":"")+
-    (isFinite(b.prim)?`最初の大きなフリックが終わった時点で、的の中心までの残りは移動距離の ${Math.round(b.prim*100)}%。そのあと小さな修正（マイクロフリック）を平均 ${isFinite(b.mf)?b.mf.toFixed(1):"–"}回`+(isFinite(b.mfBad)?`、そのうち的に近づけなかったり反対側へ飛び出したりしたものが ${Math.round(b.mfBad*100)}%`:"")+"でした。":"")+res.biasNote+
-    (res.perDrill.length?" 種目別に一番良かった倍率は、"+res.perDrill.map(([k,m])=>`${DRILLS[k].name} ×${m}`).join("、")+"です。種目によって差が大きい場合は、よく使う場面に合わせて少し寄せてください。":"");
+  $("recoWhy").textContent=(sample?tx("これは仮のデータで描いた見本です。テストを終えると自分の結果に置き換わります。","This is a sample drawn from made-up data. It is replaced by your own results when you finish a test. "):"")+
+    (isFinite(b.ttk)?tx(`一番近い ×${b.m} のラウンドでは、合わせる時間の中央値 ${Math.round(b.ttk)}ms、行き過ぎ ${Math.round(b.over*100)}%、手前で止まる ${Math.round(b.under*100)}%`,`In the closest round (×${b.m}): median time to aim ${Math.round(b.ttk)} ms, overshoot ${Math.round(b.over*100)}%, stopped short ${Math.round(b.under*100)}%`)+(isFinite(b.land)?tx(`、止まった位置と的の中心のズレ ${b.land.toFixed(2)}°`,`, landing offset from target centre ${b.land.toFixed(2)}°`):"")+(isFinite(b.edge)?tx(`、外枠からはみ出した量 平均 ${b.edge.toFixed(2)}°`,`, average overflow past the edge ${b.edge.toFixed(2)}°`):"")+(isFinite(b.hitC)?tx(`、当てた位置は中心から的の半径の ${Math.round(b.hitC*100)}%`,`, hits landed at ${Math.round(b.hitC*100)}% of the target radius from centre`):"")+(isFinite(b.inner)?tx(`、中心ヒット ${Math.round(b.inner*100)}%`,`, centre hits ${Math.round(b.inner*100)}%`):""):tx(`一番近い ×${b.m} のラウンドでは`,`In the closest round (×${b.m})`))+(isFinite(b.err)?tx(`、追従の平均ズレ ${b.err.toFixed(2)}°（外枠の外に出た量 ${isFinite(b.trkEdge)?b.trkEdge.toFixed(2):"–"}°）`,`, average tracking error ${b.err.toFixed(2)}° (outside the edge ${isFinite(b.trkEdge)?b.trkEdge.toFixed(2):"–"}°)`):"")+tx("でした。",". ")+
+    (isFinite(b.ovAmt)?tx(`撃つ前の軌道は、的を通り過ぎた量が移動距離の ${Math.round(b.ovAmt*100)}%、的の近くで向きを戻した回数 平均 ${isFinite(b.rev)?b.rev.toFixed(1):"–"}回`,`Before shooting, your aim went past the target by ${Math.round(b.ovAmt*100)}% of the distance moved and turned back near the target ${isFinite(b.rev)?b.rev.toFixed(1):"–"} times on average`)+(isFinite(b.corr)?tx(`、的に近づいてから撃つまで ${Math.round(b.corr)}ms`,`, took ${Math.round(b.corr)} ms from reaching the target to shooting`):"")+(isFinite(b.path)?tx(`、まっすぐより ${Math.round((b.path-1)*100)}% 遠回り`,`, and the path was ${Math.round((b.path-1)*100)}% longer than a straight line`):"")+tx("でした。",". "):"")+
+    (isFinite(b.prim)?tx(`最初の大きなフリックが終わった時点で、的の中心までの残りは移動距離の ${Math.round(b.prim*100)}%。そのあと小さな修正（マイクロフリック）を平均 ${isFinite(b.mf)?b.mf.toFixed(1):"–"}回`,`After the first big flick, ${Math.round(b.prim*100)}% of the distance to the target centre was left. You then made ${isFinite(b.mf)?b.mf.toFixed(1):"–"} small corrections (micro flicks) on average`)+(isFinite(b.mfBad)?tx(`、そのうち的に近づけなかったり反対側へ飛び出したりしたものが ${Math.round(b.mfBad*100)}%`,`, and ${Math.round(b.mfBad*100)}% of them did not get closer or jumped past`):"")+tx("でした。",". "):"")+res.biasNote+
+    (res.perDrill.length?tx(" 種目別に一番良かった倍率は、"," Best multiplier per drill: ")+res.perDrill.map(([k,m])=>`${DRILLS[k].name} ×${m}`).join(tx("、",", "))+tx("です。種目によって差が大きい場合は、よく使う場面に合わせて少し寄せてください。",". If the drills differ a lot, lean towards the situations you play most."):"");
   $("conv").innerHTML=Object.entries(GAMES).filter(([k,g])=>k!==c.key&&!g.custom).map(([k,g])=>`<div><span>${g.name}${g.approx?" ※":""}</span><b>${fmt(ns*c.g.yaw/g.yaw,g.dec)}</b></div>`).join("");
-  const conf=res.r2>0.6&&res.q?"高め":res.r2>0.3?"中くらい":"低め";
-  $("conf").textContent=`信頼度: ${conf}（曲線の当てはまり R²=${res.r2.toFixed(2)}）。1回の結果で大きく変えず、数日使ってからもう一度測るのがおすすめです。変換は同じDPIで振り向き距離をそろえた値です。※の付いたゲームは換算値が情報源によって違うため目安です。PUBG・Battlefield・Minecraft は感度の仕組みが特殊なので、振り向き距離（cm/360°）を見てそろえてください。FOVを変えても振り向き距離は変わりません（見え方だけが変わります）。`;
+  const conf=res.r2>0.6&&res.q?tx("高め","high"):res.r2>0.3?tx("中くらい","medium"):tx("低め","low");
+  $("conf").textContent=tx(`信頼度: ${conf}（曲線の当てはまり R²=${res.r2.toFixed(2)}）。1回の結果で大きく変えず、数日使ってからもう一度測るのがおすすめです。変換は同じDPIで振り向き距離をそろえた値です。※の付いたゲームは換算値が情報源によって違うため目安です。PUBG・Battlefield・Minecraft は感度の仕組みが特殊なので、振り向き距離（cm/360°）を見てそろえてください。FOVを変えても振り向き距離は変わりません（見え方だけが変わります）。`,`Confidence: ${conf} (curve fit R²=${res.r2.toFixed(2)}). Don't make a big change from one result; use it for a few days, then measure again. Conversions keep the same cm/360° at the same DPI. Games marked ※ are approximate, because sources disagree on the conversion. PUBG, Battlefield and Minecraft use special sensitivity systems, so match them using cm/360°. Changing FOV does not change cm/360° (only how things look).`);
   // table
-  $("tbl").innerHTML=`<tr><th>倍率</th><th>時間(ms)</th><th>命中</th><th>中心ヒット</th><th>行き過ぎ</th><th>通り過ぎ量</th><th>戻し回数</th><th>マイクロ回数</th><th>マイクロ失敗</th><th>手前</th><th>中心ズレ(°)</th><th>外枠ズレ(°)</th><th>追従ズレ(°)</th><th>スコア</th></tr>`+
+  $("tbl").innerHTML=`<tr><th>${tx("倍率","Mult.")}</th><th>${tx("時間(ms)","Time (ms)")}</th><th>${tx("命中","Hits")}</th><th>${tx("中心ヒット","Centre hits")}</th><th>${tx("行き過ぎ","Overshoot")}</th><th>${tx("通り過ぎ量","Pass-by")}</th><th>${tx("戻し回数","Turn-backs")}</th><th>${tx("マイクロ回数","Micro flicks")}</th><th>${tx("マイクロ失敗","Micro misses")}</th><th>${tx("手前","Short")}</th><th>${tx("中心ズレ(°)","Centre off (°)")}</th><th>${tx("外枠ズレ(°)","Edge off (°)")}</th><th>${tx("追従ズレ(°)","Track error (°)")}</th><th>${tx("スコア","Score")}</th></tr>`+
     res.rows.map(r=>`<tr class="${r===b?"best":""}"><td>×${r.m.toFixed(2)}</td><td>${isFinite(r.ttk)?Math.round(r.ttk):"–"}</td><td>${Math.round(r.hit*100)}%</td><td>${isFinite(r.inner)?Math.round(r.inner*100)+"%":"–"}</td><td>${Math.round(r.over*100)}%</td><td>${isFinite(r.ovAmt)?Math.round(r.ovAmt*100)+"%":"–"}</td><td>${isFinite(r.rev)?r.rev.toFixed(1):"–"}</td><td>${isFinite(r.mf)?r.mf.toFixed(1):"–"}</td><td>${isFinite(r.mfBad)?Math.round(r.mfBad*100)+"%":"–"}</td><td>${Math.round(r.under*100)}%</td><td>${isFinite(r.land)?r.land.toFixed(2):"–"}</td><td>${isFinite(r.edge)?r.edge.toFixed(2):"–"}</td><td>${isFinite(r.err)?r.err.toFixed(2):"–"}</td><td>${r.cost.toFixed(2)}</td></tr>`).join("");
   drawChart(res);
 }
@@ -1010,7 +1029,7 @@ function drawChart(res){
   const ticks=[ymin,(ymin+ymax)/2,ymax].map(v=>`<line x1="${pl}" x2="${w-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end">${v.toFixed(2)}</text>`).join("");
   const dots=res.rows.map(r=>`<circle cx="${X(r.m)}" cy="${Y(r.cost)}" r="4.5" fill="var(--ink)"/><text x="${X(r.m)}" y="${h-8}" text-anchor="middle">×${r.m}</text>`).join("");
   const bx=X(res.best);
-  $("chart").innerHTML=`<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="倍率ごとのスコア">${ticks}${curve}<line x1="${bx}" x2="${bx}" y1="${pt}" y2="${h-pb}" stroke="var(--accent)" stroke-dasharray="4 3"/><text x="${bx>w-90?bx-4:bx+4}" y="${pt+10}" text-anchor="${bx>w-90?"end":"start"}" style="fill:var(--accent)">提案 ×${res.best.toFixed(2)}</text>${dots}</svg>`;
+  $("chart").innerHTML=`<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="${tx("倍率ごとのスコア","Score per multiplier")}">${ticks}${curve}<line x1="${bx}" x2="${bx}" y1="${pt}" y2="${h-pb}" stroke="var(--accent)" stroke-dasharray="4 3"/><text x="${bx>w-90?bx-4:bx+4}" y="${pt+10}" text-anchor="${bx>w-90?"end":"start"}" style="fill:var(--accent)">${tx("提案","Suggested")} ×${res.best.toFixed(2)}</text>${dots}</svg>`;
 }
 
 /* sample so the page shows what it does before a run */
@@ -1054,40 +1073,40 @@ function combineHist(){
 }
 function renderHistTbl(comb){
   const d=t=>{const x=new Date(t);return `${x.getMonth()+1}/${x.getDate()} ${String(x.getHours()).padStart(2,"0")}:${String(x.getMinutes()).padStart(2,"0")}`};
-  $("histTbl").innerHTML=`<tr><th>日時</th><th>ゲーム</th><th>そのときの感度</th><th>提案</th><th>cm/360°</th><th>成績</th><th>使用</th><th></th></tr>`+
-    HIST.map((x,i)=>({x,i})).reverse().map(({x,i})=>{const g=GAMES[x.game]||{dec:2};return `<tr><td>${d(x.t)}</td><td>${x.gameName}</td><td>${fmt(x.from,g.dec)}</td><td>${fmt(x.sens,g.dec)}</td><td>${x.cm.toFixed(1)}</td><td>${x.perf!=null?x.perf+"点":"–"}</td><td><button type="button" class="star${comb.K.has(i)?" on":""}" data-star="${i}" aria-pressed="${comb.K.has(i)}" title="${comb.K.has(i)?"押すと計算から外します":"押すと計算に使います"}">${comb.K.has(i)?"★":"☆"}</button>${x.keep||x.skip?`<button type="button" class="linkbtn" data-auto="${i}" title="成績で自動的に決める状態に戻します">自動に戻す</button>`:""}</td><td><button type="button" class="ghost" data-del="${i}">削除</button></td></tr>`}).join("");
+  $("histTbl").innerHTML=`<tr><th>${tx("日時","Date")}</th><th>${tx("ゲーム","Game")}</th><th>${tx("そのときの感度","Sens then")}</th><th>${tx("提案","Suggested")}</th><th>cm/360°</th><th>${tx("成績","Score")}</th><th>${tx("使用","Used")}</th><th></th></tr>`+
+    HIST.map((x,i)=>({x,i})).reverse().map(({x,i})=>{const g=GAMES[x.game]||{dec:2};return `<tr><td>${d(x.t)}</td><td>${gN(x.game,x.gameName)}</td><td>${fmt(x.from,g.dec)}</td><td>${fmt(x.sens,g.dec)}</td><td>${x.cm.toFixed(1)}</td><td>${x.perf!=null?x.perf+tx("点"," pts"):"–"}</td><td><button type="button" class="star${comb.K.has(i)?" on":""}" data-star="${i}" aria-pressed="${comb.K.has(i)}" title="${comb.K.has(i)?tx("押すと計算から外します","Click to leave this out of the calculation"):tx("押すと計算に使います","Click to use this in the calculation")}">${comb.K.has(i)?"★":"☆"}</button>${x.keep||x.skip?`<button type="button" class="linkbtn" data-auto="${i}" title="${tx("成績で自動的に決める状態に戻します","Let the score decide again")}">${tx("自動に戻す","Auto")}</button>`:""}</td><td><button type="button" class="ghost" data-del="${i}">${tx("削除","Delete")}</button></td></tr>`}).join("");
 }
 function renderHistory(){
   $("histSettled").hidden=true;
   const c=cfg(),comb=combineHist();
-  if(!comb){$("histSens").textContent="記録なし";$("histDelta").textContent="";
-    $("histWhy").textContent="テストを最後まで終えるたびに、提案された感度がここに記録されます。2回以上たまると、過去の結果をまとめたおすすめ感度を出します。";
+  if(!comb){$("histSens").textContent=tx("記録なし","No records");$("histDelta").textContent="";
+    $("histWhy").textContent=tx("テストを最後まで終えるたびに、提案された感度がここに記録されます。2回以上たまると、過去の結果をまとめたおすすめ感度を出します。","Each time you finish a test, the suggested sensitivity is recorded here. With 2 or more records, a combined recommendation appears.");
     $("histChart").innerHTML="";$("histTbl").innerHTML="";$("histClear").hidden=true;return}
   $("histClear").hidden=false;
-  if(comb.cm==null){$("histSens").textContent="★なし";$("histDelta").textContent="";
-    $("histWhy").textContent="★の付いた記録がないので、おすすめ感度を出せません。下の表の☆を押して、計算に使う回に★を付けてください。";
+  if(comb.cm==null){$("histSens").textContent=tx("★なし","No ★");$("histDelta").textContent="";
+    $("histWhy").textContent=tx("★の付いた記録がないので、おすすめ感度を出せません。下の表の☆を押して、計算に使う回に★を付けてください。","No record has a ★, so there is no recommendation. Click ☆ in the table below to star the tests to use.");
     $("histChart").innerHTML="";renderHistTbl(comb);return}
   const ns=360*2.54/(comb.cm*c.g.yaw*c.dpi),pct=(ns/c.sens-1)*100,keep=Math.abs(pct)<DEADZONE;
   const settled=comb.used>=3&&comb.spread<=8;
-  $("histSens").textContent=`${c.g.name} ${fmt(keep?c.sens:ns,c.g.dec)}`+(keep?"（そのまま）":"");
-  $("histDelta").textContent=(keep?`今の感度との差は ${pct>=0?"+":""}${pct.toFixed(1)}% と小さいので、変えなくて大丈夫です`:`今の ${fmt(c.sens,c.g.dec)} から ${pct>=0?"+":""}${pct.toFixed(0)}%`)+`　・　${comb.cm.toFixed(1)} cm/360°　・　eDPI ${Math.round((keep?c.sens:ns)*c.dpi)}`;
+  $("histSens").textContent=`${c.g.name} ${fmt(keep?c.sens:ns,c.g.dec)}`+(keep?tx("（そのまま）"," (keep)"):"");
+  $("histDelta").textContent=(keep?tx(`今の感度との差は ${pct>=0?"+":""}${pct.toFixed(1)}% と小さいので、変えなくて大丈夫です`,`Only ${pct>=0?"+":""}${pct.toFixed(1)}% from your current sensitivity, so no need to change`):tx(`今の ${fmt(c.sens,c.g.dec)} から ${pct>=0?"+":""}${pct.toFixed(0)}%`,`${pct>=0?"+":""}${pct.toFixed(0)}% from your current ${fmt(c.sens,c.g.dec)}`))+`${tx("　・　","  ·  ")}${comb.cm.toFixed(1)} cm/360°${tx("　・　","  ·  ")}eDPI ${Math.round((keep?c.sens:ns)*c.dpi)}`;
   $("histSettled").hidden=!settled;
   const last=HIST[HIST.length-1],dev=(last.cm/comb.cm-1)*100;
-  $("histWhy").textContent=comb.n<2?"記録はまだ1回分です。回数が増えるほど、1回ごとの調子の波がならされて安定します。":
-    `${comb.n}回の記録のうち、★の付いた${comb.used}回の提案だけを使ってまとめた値です。★は最初は成績の良い回に自動で付きますが、表の星を押すと付けたり外したりできます。成績が良い回ほど、また最近の回ほど重く見ています。使った回どうしのばらつきは ±${comb.spread.toFixed(0)}% です。`+
-    (Math.abs(dev)>15?`最新の回は、まとめた値より${dev>0?"振り向きが長い（感度が低い）":"振り向きが短い（感度が高い）"}結果でした（${dev>0?"+":""}${dev.toFixed(0)}%）。調子や疲れの影響かもしれません。`:"")+
-    "ゲームが違っても、振り向き距離に直して比べています。";
+  $("histWhy").textContent=comb.n<2?tx("記録はまだ1回分です。回数が増えるほど、1回ごとの調子の波がならされて安定します。","Only one record so far. The more tests you do, the more day-to-day ups and downs even out."):
+    tx(`${comb.n}回の記録のうち、★の付いた${comb.used}回の提案だけを使ってまとめた値です。★は最初は成績の良い回に自動で付きますが、表の星を押すと付けたり外したりできます。成績が良い回ほど、また最近の回ほど重く見ています。使った回どうしのばらつきは ±${comb.spread.toFixed(0)}% です。`,`Combined from the ${comb.used} starred (★) suggestions out of ${comb.n} records. Stars go to your best-scoring tests at first; click a star in the table to add or remove it. Better and more recent tests count more. Spread between the tests used: ±${comb.spread.toFixed(0)}%. `)+
+    (Math.abs(dev)>15?tx(`最新の回は、まとめた値より${dev>0?"振り向きが長い（感度が低い）":"振り向きが短い（感度が高い）"}結果でした（${dev>0?"+":""}${dev.toFixed(0)}%）。調子や疲れの影響かもしれません。`,`Your latest test came out ${dev>0?"with a longer turn (lower sensitivity)":"with a shorter turn (higher sensitivity)"} than the combined value (${dev>0?"+":""}${dev.toFixed(0)}%). Form or tiredness may have played a part. `):"")+
+    tx("ゲームが違っても、振り向き距離に直して比べています。","Different games are compared by converting to cm/360°.");
   // chart: cm/360 per test, combined value as a line
   const w=460,h=150,pl=40,pr=22,pt=12,pb=24,vals=HIST.map(x=>x.cm),lo=Math.min(...vals,comb.cm)*0.92,hi=Math.max(...vals,comb.cm)*1.08;
   const X=i=>HIST.length<2?(pl+w-pr)/2:pl+i/(HIST.length-1)*(w-pl-pr),Y=v=>pt+(1-(v-lo)/(hi-lo))*(h-pt-pb);
   const ticks=[lo,(lo+hi)/2,hi].map(v=>`<line x1="${pl}" x2="${w-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end">${v.toFixed(0)}</text>`).join("");
   const path=HIST.map((x,i)=>`${X(i).toFixed(1)},${Y(x.cm).toFixed(1)}`).join(" ");
-  $("histChart").innerHTML=`<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="提案された振り向き距離の推移">${ticks}
+  $("histChart").innerHTML=`<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="${tx("提案された振り向き距離の推移","Suggested cm/360° over time")}">${ticks}
     <line x1="${pl}" x2="${w-pr}" y1="${Y(comb.cm)}" y2="${Y(comb.cm)}" stroke="var(--accent)" stroke-dasharray="5 4"/>
-    <text x="${w-pr}" y="${Y(comb.cm)-6}" text-anchor="end" style="fill:var(--accent)">まとめ ${comb.cm.toFixed(1)}cm</text>
+    <text x="${w-pr}" y="${Y(comb.cm)-6}" text-anchor="end" style="fill:var(--accent)">${tx("まとめ","Combined")} ${comb.cm.toFixed(1)}cm</text>
     <polyline points="${path}" fill="none" stroke="var(--muted)" stroke-width="1.5"/>
     ${HIST.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x.cm)}" r="${i===HIST.length-1?5:3.5}" fill="${comb.K.has(i)?"var(--accent)":"var(--line)"}" stroke="var(--ink)" stroke-width="${comb.K.has(i)?0:1}"/>`).join("")}
-    <text x="${pl}" y="${h-6}">古い</text><text x="${w-pr}" y="${h-6}" text-anchor="end">新しい（cm/360°）</text></svg>`;
+    <text x="${pl}" y="${h-6}">${tx("古い","Older")}</text><text x="${w-pr}" y="${h-6}" text-anchor="end">${tx("新しい（cm/360°）","Newer (cm/360°)")}</text></svg>`;
   renderHistTbl(comb);
 }
 $("histTbl").addEventListener("click",e=>{const bt=e.target.closest?e.target.closest("button"):e.target;if(!bt)return;const ds=bt.dataset||{};if(ds.del!=null){HIST.splice(+ds.del,1);storeHist();renderHistory()}else if(ds.star!=null){const i=+ds.star,K=keptSet(),h={...HIST[i]};
@@ -1096,8 +1115,8 @@ $("histTbl").addEventListener("click",e=>{const bt=e.target.closest?e.target.clo
   else if(ds.auto!=null){const i=+ds.auto,h={...HIST[i]};delete h.keep;delete h.skip;HIST[i]=h;storeHist();renderHistory()}});
 let clearArm=0;
 $("histClear").addEventListener("click",()=>{
-  if(Date.now()-clearArm<4000){HIST=[];storeHist();renderHistory();$("histClear").textContent="記録をすべて消す";clearArm=0}
-  else{clearArm=Date.now();$("histClear").textContent="もう一度押すと全部消します";setTimeout(()=>{if(clearArm&&Date.now()-clearArm>=4000){clearArm=0;$("histClear").textContent="記録をすべて消す"}},4100)}
+  if(Date.now()-clearArm<4000){HIST=[];storeHist();renderHistory();$("histClear").textContent=tx("記録をすべて消す","Delete all records");clearArm=0}
+  else{clearArm=Date.now();$("histClear").textContent=tx("もう一度押すと全部消します","Click again to delete everything");setTimeout(()=>{if(clearArm&&Date.now()-clearArm>=4000){clearArm=0;$("histClear").textContent=tx("記録をすべて消す","Delete all records")}},4100)}
 });
 ["game","yaw","sens","dpi"].forEach(id=>$(id).addEventListener("input",renderHistory));
 renderHistory();
@@ -1113,9 +1132,9 @@ function renderRanking(){
     return{id:p.id,name:p.name,n:H.length,best:H.length?Math.max(...H.map(h=>h.perf)):null,avg:recent.length?recent.reduce((a,b)=>a+b,0)/recent.length:null,last:H.length?bestRec(H):null}});
   rows.sort((a,b)=>(b.best??-1)-(a.best??-1)||(b.avg??-1)-(a.avg??-1));
   const medal=["🥇","🥈","🥉"];let rank=0;
-  $("rankTbl").innerHTML=`<tr><th>順位</th><th>プレイヤー</th><th>ベスト成績</th><th>直近5回の平均</th><th>テスト回数</th><th>ベスト時の感度</th></tr>`+
+  $("rankTbl").innerHTML=`<tr><th>${tx("順位","Rank")}</th><th>${tx("プレイヤー","Player")}</th><th>${tx("ベスト成績","Best")}</th><th>${tx("直近5回の平均","Last 5 avg")}</th><th>${tx("テスト回数","Tests")}</th><th>${tx("ベスト時の感度","Sens at best")}</th></tr>`+
     rows.map(r=>{const has=r.best!=null;if(has)rank++;const g=r.last&&GAMES[r.last.game]||{dec:2};
-      return `<tr class="${r.id===PROF?"me":""}"><td class="medal">${has?(medal[rank-1]||rank):"–"}</td><td>${esc(r.name)}${r.id===PROF?"（今のプレイヤー）":""}</td><td>${has?r.best+"点":"記録なし"}</td><td>${r.avg!=null?r.avg.toFixed(0)+"点":"–"}</td><td>${r.n}回</td><td>${r.last&&r.last.from>0?`${esc(r.last.gameName)} ${fmt(+r.last.from,g.dec)}`+(isFinite(playCm(r.last))?`（${playCm(r.last).toFixed(1)} cm/360°）`:""):"–"}</td></tr>`}).join("");
+      return `<tr class="${r.id===PROF?"me":""}"><td class="medal">${has?(medal[rank-1]||rank):"–"}</td><td>${esc(r.name)}${r.id===PROF?tx("（今のプレイヤー）"," (current)"):""}</td><td>${has?r.best+tx("点"," pts"):tx("記録なし","No records")}</td><td>${r.avg!=null?r.avg.toFixed(0)+tx("点"," pts"):"–"}</td><td>${r.n}${tx("回","")}</td><td>${r.last&&r.last.from>0?`${esc(gN(r.last.game,r.last.gameName))} ${fmt(+r.last.from,g.dec)}`+(isFinite(playCm(r.last))?`${tx("（"," (")}${playCm(r.last).toFixed(1)} cm/360°${tx("）",")")}`:""):"–"}</td></tr>`}).join("");
 }
 {const rh=renderHistory;renderHistory=function(){rh.apply(this,arguments);try{renderRanking()}catch(e){}try{syncDrills()}catch(e){}}}
 renderRanking();
@@ -1137,30 +1156,30 @@ function schedBoard(){if(!DBX||!DBX.db||boardRO||boardMine===null)return;clearTi
   catch(e){if(e&&e.code==="invalid_argument"){boardRO=true;renderBoard()}}},1500)}
 function cleanEntry(o){if(!o||typeof o!=="object")return null;const n=x=>Number.isFinite(+x)?+x:NaN;
   const best=n(o.best);if(!(best>=0&&best<=100))return null;
-  return{name:String(o.name||"プレイヤー").slice(0,20),best,avg:n(o.avg),n:Math.max(0,Math.round(n(o.n)||0)),gameName:String(o.gameName||"").slice(0,40),game:String(o.game||""),sens:n(o.sens),cm:n(o.cm)}}
+  return{name:String(o.name||tx("プレイヤー","Player")).slice(0,20),best,avg:n(o.avg),n:Math.max(0,Math.round(n(o.n)||0)),gameName:String(o.gameName||"").slice(0,40),game:String(o.game||""),sens:n(o.sens),cm:n(o.cm)}}
 function renderBoard(){
   const esc=t=>String(t).replace(/[<&>"']/g,c=>({"<":"&lt;","&":"&amp;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
   $("boardOn").checked=boardOn(PROF);
   if(!DBX||!DBX.db){$("boardBox").hidden=true;return}
-  $("boardBox").hidden=false;$("localRankH").textContent="このアカウントのプレイヤー";
+  $("boardBox").hidden=false;$("localRankH").textContent=tx("このアカウントのプレイヤー","Players on this account");
   const rows=[];
   BOARD.forEach(d=>{if(d.id===DBX.uid)return;const pl=(d.data&&d.data.players)||{};Object.entries(pl).slice(0,20).forEach(([pid,v])=>{const e=cleanEntry(v);if(e)rows.push({...e,mine:false})})});
   const mine=myBoardDoc().players;Object.entries(mine).forEach(([pid,v])=>rows.push({...v,mine:true,me:pid===PROF}));
   rows.sort((a,b)=>b.best-a.best||(b.avg||0)-(a.avg||0));
   const medal=["🥇","🥈","🥉"];
-  $("boardTbl").innerHTML=rows.length?`<tr><th>順位</th><th>プレイヤー</th><th>ベスト成績</th><th>直近5回の平均</th><th>テスト回数</th><th>ベスト時の感度</th></tr>`+
-    rows.slice(0,100).map((r,i)=>{const g=GAMES[r.game]||{dec:2};return `<tr class="${r.me?"me":""}"><td class="medal">${medal[i]||i+1}</td><td>${esc(r.name)}${r.mine?"（あなた）":""}</td><td>${r.best}点</td><td>${Number.isFinite(r.avg)?Math.round(r.avg)+"点":"–"}</td><td>${r.n}回</td><td>${Number.isFinite(r.sens)&&r.sens>0?`${esc(r.gameName)} ${fmt(r.sens,g.dec)}`+(Number.isFinite(r.cm)&&r.cm>0?`（${r.cm.toFixed(1)} cm/360°）`:""):"–"}</td></tr>`}).join(""):"";
+  $("boardTbl").innerHTML=rows.length?`<tr><th>${tx("順位","Rank")}</th><th>${tx("プレイヤー","Player")}</th><th>${tx("ベスト成績","Best")}</th><th>${tx("直近5回の平均","Last 5 avg")}</th><th>${tx("テスト回数","Tests")}</th><th>${tx("ベスト時の感度","Sens at best")}</th></tr>`+
+    rows.slice(0,100).map((r,i)=>{const g=GAMES[r.game]||{dec:2};return `<tr class="${r.me?"me":""}"><td class="medal">${medal[i]||i+1}</td><td>${esc(r.name)}${r.mine?tx("（あなた）"," (you)"):""}</td><td>${r.best}点</td><td>${Number.isFinite(r.avg)?Math.round(r.avg)+tx("点"," pts"):"–"}</td><td>${r.n}${tx("回","")}</td><td>${Number.isFinite(r.sens)&&r.sens>0?`${esc(gN(r.game,r.gameName))} ${fmt(r.sens,g.dec)}`+(Number.isFinite(r.cm)&&r.cm>0?`${tx("（"," (")}${r.cm.toFixed(1)} cm/360°${tx("）",")")}`:""):"–"}</td></tr>`}).join(""):"";
   const others=BOARD.filter(d=>d.id!==DBX.uid&&Object.values((d.data&&d.data.players)||{}).some(v=>cleanEntry(v))).length;
-  $("boardState").textContent=boardRO?"このページは閲覧だけの共有で開かれているため、あなたの成績はみんなのランキングに載せられません（他の人の成績は見られます）。":
-    rows.length?`このページを開ける人どうしで、成績を比べられます（あなた以外に ${others} 人が参加中）。`:"まだ誰も載っていません。テストを終えると、ここに成績が載ります。";
+  $("boardState").textContent=boardRO?tx("このページは閲覧だけの共有で開かれているため、あなたの成績はみんなのランキングに載せられません（他の人の成績は見られます）。","This page was shared with you as view-only, so your scores cannot be added to the shared ranking (you can still see others)."):
+    rows.length?tx(`このページを開ける人どうしで、成績を比べられます（あなた以外に ${others} 人が参加中）。`,`Everyone who can open this page can compare scores here (${others} other players so far).`):tx("まだ誰も載っていません。テストを終えると、ここに成績が載ります。","Nobody is listed yet. Finish a test to add your score here.");
 }
 $("boardOn").addEventListener("change",()=>{const p=PROFS.list.find(x=>x.id===PROF);if(p){p.share=$("boardOn").checked;storeProfs()}renderBoard();schedBoard()});
 async function startBoard(){if(!DBX||!DBX.db)return;
   try{const own=await DBX.db.doc("leaderboard/"+DBX.uid).get();boardMine=own.exists?(own.data()||{}):{};boardLast=own.exists?JSON.stringify(own.data()):""}catch(e){boardMine={}}
   try{const u=DBX.user;if(u&&u.can){const w=await u.can("data.write");if(w===false)boardRO=true}}catch(e){}
-  const timer=setTimeout(()=>{if(!BOARD.length)$("boardState").textContent="みんなのランキングをまだ読み込めていません。少し待つか、あとで開き直してください。"},10000);
+  const timer=setTimeout(()=>{if(!BOARD.length)$("boardState").textContent=tx("みんなのランキングをまだ読み込めていません。少し待つか、あとで開き直してください。","The shared ranking has not loaded yet. Wait a little or reopen the page later.")},10000);
   try{boardSub=DBX.db.collection("leaderboard").limit(500).onSnapshot(snap=>{clearTimeout(timer);BOARD=snap.docs.map(d=>({id:d.id,data:d.data()}));renderBoard()},
-    ()=>{clearTimeout(timer);$("boardState").textContent="みんなのランキングを読み込めませんでした。";})}catch(e){clearTimeout(timer);$("boardState").textContent="みんなのランキングを読み込めませんでした。"}
+    ()=>{clearTimeout(timer);$("boardState").textContent=tx("みんなのランキングを読み込めませんでした。","Could not load the shared ranking.");})}catch(e){clearTimeout(timer);$("boardState").textContent=tx("みんなのランキングを読み込めませんでした。","Could not load the shared ranking.")}
   renderBoard();schedBoard()}
 {const rr=renderRanking;renderRanking=function(){rr.apply(this,arguments);try{renderBoard();schedBoard()}catch(e){}}}
 renderBoard();
@@ -1183,10 +1202,10 @@ const SWATCHES=["#ffffff","#00ff66","#00ffff","#ffff00","#ff3b3b","#ff4fd8"];
 let RET={...RET_DEFAULT};
 try{const r=JSON.parse(localStorage.getItem(PK("sl-reticle"))||"null");if(r)RET={...RET_DEFAULT,...r}}catch(e){}
 const RMAP={rShape:"shape",rColor:"color",rLen:"len",rThick:"thick",rGap:"gap",rDot:"dot",rAlpha:"alpha"};
-$("rSw").innerHTML=SWATCHES.map(c=>`<button type="button" data-c="${c}" style="background:${c}" aria-label="色 ${c}"></button>`).join("");
+$("rSw").innerHTML=SWATCHES.map(c=>`<button type="button" data-c="${c}" style="background:${c}" aria-label="${tx("色","Colour")} ${c}"></button>`).join("");
 $("rSw").addEventListener("click",e=>{const c=e.target.dataset&&e.target.dataset.c;if(c){RET.color=c;syncRet()}});
 function syncRet(fromUI){
-  if(fromUI){for(const[id,k] of Object.entries(RMAP)){const v=$(id).value;RET[k]=(k==="shape"||k==="color")?v:+v}RET.outline=$("rOutline").checked;if(RET.val){delete RET.val;$("rCodeMsg").textContent="手動で変えたので、コードの照準から通常の照準に戻しました。"}}
+  if(fromUI){for(const[id,k] of Object.entries(RMAP)){const v=$(id).value;RET[k]=(k==="shape"||k==="color")?v:+v}RET.outline=$("rOutline").checked;if(RET.val){delete RET.val;$("rCodeMsg").textContent=tx("手動で変えたので、コードの照準から通常の照準に戻しました。","You changed it by hand, so the code crosshair was replaced by the normal one.")}}
   else{for(const[id,k] of Object.entries(RMAP))$(id).value=RET[k];$("rOutline").checked=RET.outline}
   $("oLen").textContent=RET.len;$("oThick").textContent=RET.thick;$("oGap").textContent=RET.gap;$("oDot").textContent=RET.dot;$("oAlpha").textContent=Math.round(RET.alpha*100)+"%";
   try{localStorage.setItem(PK("sl-reticle"),JSON.stringify(RET))}catch(e){}
@@ -1196,12 +1215,12 @@ function syncRet(fromUI){
 [...Object.keys(RMAP),"rOutline"].forEach(id=>$(id).addEventListener("input",()=>syncRet(true)));
 $("rReset").addEventListener("click",()=>{RET={...RET_DEFAULT};syncRet();$("rCodeMsg").textContent=""});
 $("rCodeLoad").addEventListener("click",()=>{const V=parseValCode($("rCode").value);
-  if(!V){$("rCodeMsg").textContent="コードを読み取れませんでした。「0;P;」で始まるコードを、全部そのまま貼ってください。";return}
-  RET.val=V;RET.color=V.color;syncRet();$("rCodeMsg").textContent="読み込みました。テスト画面の照準がこのコードの形になります（上の形や長さを動かすと通常の照準に戻ります）。"});
+  if(!V){$("rCodeMsg").textContent=tx("コードを読み取れませんでした。「0;P;」で始まるコードを、全部そのまま貼ってください。","Could not read the code. Paste the whole code starting with \"0;P;\".");return}
+  RET.val=V;RET.color=V.color;syncRet();$("rCodeMsg").textContent=tx("読み込みました。テスト画面の照準がこのコードの形になります（上の形や長さを動かすと通常の照準に戻ります）。","Loaded. The test crosshair now uses this code (moving the shape or length controls above switches back to the normal crosshair).")});
 $("rCodeMake").addEventListener("click",()=>{$("rCode").value=makeValCode(retAsVal(RET));
-  $("rCodeMsg").textContent=RET.val||!/^(circle|circledot|t)$/.test(RET.shape)?"コードにしました。コピーしてゲームのクロスヘア設定に読み込めます。":"コードにしました。円やT字の形はVALORANTにないため、近い十字として書き出しています。"});
-$("rCodeCopy").addEventListener("click",async()=>{const v=$("rCode").value.trim();if(!v){$("rCodeMsg").textContent="先にコードを貼るか、「今の照準をコードにする」を押してください。";return}
-  try{await navigator.clipboard.writeText(v);$("rCodeMsg").textContent="コピーしました。"}catch(e){$("rCode").select();$("rCodeMsg").textContent="自動でコピーできなかったので、選択された文字を Ctrl+C でコピーしてください。"}});
+  $("rCodeMsg").textContent=RET.val||!/^(circle|circledot|t)$/.test(RET.shape)?tx("コードにしました。コピーしてゲームのクロスヘア設定に読み込めます。","Code created. Copy it and import it in the game's crosshair settings."):tx("コードにしました。円やT字の形はVALORANTにないため、近い十字として書き出しています。","Code created. VALORANT has no circle or T shape, so it was exported as the closest cross.")});
+$("rCodeCopy").addEventListener("click",async()=>{const v=$("rCode").value.trim();if(!v){$("rCodeMsg").textContent=tx("先にコードを貼るか、「今の照準をコードにする」を押してください。","Paste a code first, or press \"Make code from this crosshair\".");return}
+  try{await navigator.clipboard.writeText(v);$("rCodeMsg").textContent=tx("コピーしました。","Copied.")}catch(e){$("rCode").select();$("rCodeMsg").textContent=tx("自動でコピーできなかったので、選択された文字を Ctrl+C でコピーしてください。","Could not copy automatically. Press Ctrl+C to copy the selected text.")}});
 /* ---------- VALORANT crosshair codes ----------
    Format: "0;P;key;value;…" with sections P (primary), A (aim down sights), S (sniper). Only P is used here.
    Keys: c colour index (8 = custom, then u = RRGGBBAA), h outlines, t/o outline thickness/opacity, d centre dot, z/a dot size/opacity,
@@ -1277,11 +1296,11 @@ function padFromSize(w,h,m,dpi){const hx=Math.max(0.5,w/2-m),hy=Math.max(0.5,h/2
 $("padPreset").addEventListener("change",e=>{const v=e.target.value;if(!v)return;const [w,h]=v.split(",");$("padW").value=w;$("padH").value=h;e.target.value=""});
 $("padCal").addEventListener("click",()=>{
   const w=parseFloat($("padW").value),h=parseFloat($("padH").value),m=Math.max(0,parseFloat($("padM").value)||0);
-  if(!(w>=5&&h>=5)){$("padState").textContent="横と縦の大きさ（5cm以上）を入力してください";return}
-  if(m*2>=Math.min(w,h)){$("padState").textContent="余白が大きすぎます（縦横の半分より小さくしてください）";return}
+  if(!(w>=5&&h>=5)){$("padState").textContent=tx("横と縦の大きさ（5cm以上）を入力してください","Enter the width and height (5 cm or more)");return}
+  if(m*2>=Math.min(w,h)){$("padState").textContent=tx("余白が大きすぎます（縦横の半分より小さくしてください）","The margin is too large (keep it under half the width and height)");return}
   PAD=padFromSize(w,h,m,cfg().dpi||800);PAD_ON=true;savePad()});
 let padClearArm=0;
-$("padClear").addEventListener("click",()=>{if(Date.now()-padClearArm<4000){PAD=null;PAD_ON=false;padClearArm=0;savePad()}else{padClearArm=Date.now();$("padClear").textContent="もう一度押すと消します";setTimeout(()=>{$("padClear").textContent="登録を消す"},4000)}});
+$("padClear").addEventListener("click",()=>{if(Date.now()-padClearArm<4000){PAD=null;PAD_ON=false;padClearArm=0;savePad()}else{padClearArm=Date.now();$("padClear").textContent=tx("もう一度押すと消します","Click again to delete");setTimeout(()=>{$("padClear").textContent=tx("登録を消す","Remove")},4000)}});
 ["sens","dpi","game","yaw"].forEach(id=>$(id).addEventListener("input",syncPadUI));
 syncPadUI();
 
@@ -1337,10 +1356,10 @@ function settingsObj(){return{setup:setupObj(),reticle:RET,drills:SEL,len:LEN,ar
 function setSave(t){$("saveState").textContent=t}
 function schedSync(){if(!DBX||applying)return;clearTimeout(syncT);syncT=setTimeout(async()=>{
   const o=settingsObj(),j=JSON.stringify(o);if(j===lastSetJSON)return;
-  try{await DBX.set.set(o);lastSetJSON=j;setSave("設定と記録をアカウントに保存済み")}catch(e){setSave("アカウントに保存できませんでした（このブラウザには保存済み）")}},800)}
+  try{await DBX.set.set(o);lastSetJSON=j;setSave(tx("設定と記録をアカウントに保存済み","Settings and records saved to your account"))}catch(e){setSave(tx("アカウントに保存できませんでした（このブラウザには保存済み）","Could not save to your account (saved in this browser)"))}},800)}
 function schedHist(){if(!DBX||applying)return;clearTimeout(histT);histT=setTimeout(async()=>{
   const j=JSON.stringify(HIST);if(j===lastHistJSON)return;
-  try{await DBX.hist.set({items:HIST});lastHistJSON=j;setSave("設定と記録をアカウントに保存済み")}catch(e){setSave("アカウントに保存できませんでした（このブラウザには保存済み）")}},500)}
+  try{await DBX.hist.set({items:HIST});lastHistJSON=j;setSave(tx("設定と記録をアカウントに保存済み","Settings and records saved to your account"))}catch(e){setSave(tx("アカウントに保存できませんでした（このブラウザには保存済み）","Could not save to your account (saved in this browser)"))}},500)}
 function applySettings(o){
   applying=true;
   try{
@@ -1359,7 +1378,7 @@ function applySettings(o){
   }finally{applying=false}
 }
 function renderProfs(){
-  const sel=$("profSel");sel.innerHTML=PROFS.list.map(p=>`<option value="${p.id}">${p.name.replace(/[<&>"]/g,c=>({"<":"&lt;","&":"&amp;",">":"&gt;",'"':"&quot;"})[c])}</option>`).join("")+`<option value="__new">＋ 新しいプレイヤーを追加</option>`;
+  const sel=$("profSel");sel.innerHTML=PROFS.list.map(p=>`<option value="${p.id}">${p.name.replace(/[<&>"]/g,c=>({"<":"&lt;","&":"&amp;",">":"&gt;",'"':"&quot;"})[c])}</option>`).join("")+tx(`<option value="__new">＋ 新しいプレイヤーを追加</option>`,`<option value="__new">+ Add a new player</option>`);
   sel.value=PROF;$("profDel").hidden=PROFS.list.length<2;
 }
 let profMode=null,profDelArm=0;
@@ -1367,35 +1386,37 @@ function openProfForm(mode){profMode=mode;$("profForm").hidden=false;$("profName
 /* save everything for the current player first, then reload as the other player */
 async function switchProf(id,skipSave){
   PROFS.active=id;try{localStorage.setItem("sl-profiles",JSON.stringify(PROFS))}catch(e){}
-  $("profSel").disabled=true;setSave("切り替え中…");
+  $("profSel").disabled=true;setSave(tx("切り替え中…","Switching…"));
   if(DBX){const w=[DBX.profs.set({list:PROFS.list})];if(!skipSave){w.push(DBX.set.set(settingsObj()),DBX.hist.set({items:HIST}))}
     await Promise.race([Promise.all(w).catch(()=>{}),new Promise(r=>setTimeout(r,2500))])}
   try{location.reload()}catch(e){}
 }
 $("profSel").addEventListener("change",e=>{const v=e.target.value;if(v==="__new"){e.target.value=PROF;openProfForm("new")}else if(v!==PROF){saveSetup();switchProf(v)}});
 $("profRen").addEventListener("click",()=>openProfForm("ren"));
+$("langSel").value=LANG;
+$("langSel").addEventListener("change",e=>{try{localStorage.setItem("sl-lang",e.target.value)}catch(x){}saveSetup();switchProf(PROF)});
 $("profCancel").addEventListener("click",()=>{$("profForm").hidden=true;profMode=null});
 $("profForm").addEventListener("submit",e=>{e.preventDefault();const name=$("profName").value.trim().slice(0,20);
   if(!name){$("profName").focus();return}
-  if(PROFS.list.some(p=>p.name===name&&!(profMode==="ren"&&p.id===PROF))){$("profName").value="";$("profName").placeholder="その名前はもう使われています";return}
+  if(PROFS.list.some(p=>p.name===name&&!(profMode==="ren"&&p.id===PROF))){$("profName").value="";$("profName").placeholder=tx("その名前はもう使われています","That name is already used");return}
   if(profMode==="ren"){PROFS.list.find(p=>p.id===PROF).name=name;storeProfs();renderProfs();$("profForm").hidden=true}
   else{const id="p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);PROFS.list.push({id,name});saveSetup();switchProf(id)}
 });
 $("profDel").addEventListener("click",()=>{
-  if(Date.now()-profDelArm>4000){profDelArm=Date.now();$("profDel").textContent=`もう一度押すと「${profName()}」の記録と設定を消します`;setTimeout(()=>{$("profDel").textContent="削除"},4000);return}
+  if(Date.now()-profDelArm>4000){profDelArm=Date.now();$("profDel").textContent=tx(`もう一度押すと「${profName()}」の記録と設定を消します`,`Click again to delete the records and settings of "${profName()}"`);setTimeout(()=>{$("profDel").textContent=tx("削除","Delete")},4000);return}
   ["sl-setup","sl-reticle","sl-drills","sl-len","sl-area","sl-history","sl-pad","sl-tcol","sl-snd","sl-multi","sl-tsize"].forEach(k=>{try{localStorage.removeItem(PK(k))}catch(e){}});
   PROFS.list=PROFS.list.filter(p=>p.id!==PROF);
   (async()=>{if(DBX){const d=x=>{try{return x.delete?x.delete():x.set({})}catch(e){return null}};await Promise.race([Promise.all([d(DBX.set),d(DBX.hist)]).catch(()=>{}),new Promise(r=>setTimeout(r,2500))])}
     switchProf(PROFS.list[0].id,true)})();
 });
 renderProfs();
-setSave("このブラウザに保存中");
+setSave(tx("このブラウザに保存中","Saving in this browser"));
 (async()=>{
   try{
     const C=window.claude;if(!C||!C.use)return;
     const [db,user]=await Promise.all([C.use("db"),C.use("user")]);
     const id=db&&user?await user.id():null;
-    if(!db||!id){setSave("このブラウザに保存中（アカウント保存は使えません）");return}
+    if(!db||!id){setSave(tx("このブラウザに保存中（アカウント保存は使えません）","Saving in this browser (account saving is not available)"));return}
     const col=db.collection("data/users/"+id);
     const set=col.doc(PROF==="main"?"settings":"settings_"+PROF),hist=col.doc(PROF==="main"?"history":"history_"+PROF),profs=col.doc("profiles");
     const [ss,hs,ps]=await Promise.all([set.get(),hist.get(),profs.get().catch(()=>({exists:false}))]);
@@ -1410,9 +1431,9 @@ setSave("このブラウザに保存中");
         const seen=new Set(items.map(x=>x.t));const merged=[...items,...HIST.filter(x=>!seen.has(x.t))].sort((a,b)=>a.t-b.t).slice(-100);
         lastHistJSON=JSON.stringify(items);HIST=JSON.parse(JSON.stringify(merged));try{localStorage.setItem(PK("sl-history"),JSON.stringify(HIST))}catch(e){}renderHistory();if(merged.length!==items.length)schedHist()}}
     else if(HIST.length)schedHist();
-    setSave("設定と記録をアカウントに保存中");
+    setSave(tx("設定と記録をアカウントに保存中","Saving settings and records to your account"));
     loadRankRemote();startBoard();
-  }catch(e){setSave("このブラウザに保存中（アカウント保存は使えません）")}
+  }catch(e){setSave(tx("このブラウザに保存中（アカウント保存は使えません）","Saving in this browser (account saving is not available)"))}
 })();
 requestAnimationFrame(step);
 </script>

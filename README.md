@@ -13,3 +13,11 @@ FPSゲーム（APEX、VALORANT など）のエイムのブレや行き過ぎを�
 3. 5ラウンド終わると、おすすめの感度が出ます。
 
 制作者 shiro
+
+---
+
+## English
+
+Sens Lab measures aim overshoot and shake in a browser aim test and suggests a sensitivity for FPS games (APEX, VALORANT and others). It never touches the game: no memory or screen reading, and no automatic sensitivity changes. Enter the suggested value in your game settings yourself.
+
+Open `index.html` in Chrome or Edge. Switch the language with the 日本語 / English menu at the top of the page.
