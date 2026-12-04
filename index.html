@@ -124,6 +124,10 @@ label.chk input{width:auto}
 #rankTbl td:last-child{white-space:nowrap}
 .credit{margin:24px 0 4px;text-align:right;font-size:11px;color:var(--muted);opacity:.55;letter-spacing:.04em}
 .settled{margin:8px 0 0;padding:6px 10px;border-radius:8px;font-size:13px;font-weight:600;background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.codebox{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);display:grid;gap:6px}
+.coderow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.coderow input{flex:1 1 280px;min-width:0;font-family:'JetBrains Mono',monospace;font-size:13px;margin:0}
+.coderow button{margin:0}
 .padbox{display:grid;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .padrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
 .padrow button{font-size:14px;padding:8px 14px}
@@ -189,6 +193,17 @@ label.chk input{width:auto}
         <label class="chk" for="rOutline"><input id="rOutline" type="checkbox" checked> 黒い縁取り</label>
         <button class="ghost" id="rReset" type="button">初期設定に戻す</button>
       </div>
+    </div>
+    <div class="codebox">
+      <b>VALORANTのクロスヘアコード</b>
+      <p class="note">ゲームの「クロスヘア」設定でコピーしたコード（0;P;… の形）を貼ると、同じ照準になります。今の照準をコードにして、ゲームに読み込ませることもできます。</p>
+      <div class="coderow">
+        <input id="rCode" type="text" spellcheck="false" autocomplete="off" placeholder="例：0;P;c;5;h;0;0l;4;0o;2;0a;1;0f;0;1b;0">
+        <button type="button" id="rCodeLoad">読み込む</button>
+        <button type="button" class="ghost" id="rCodeMake">今の照準をコードにする</button>
+        <button type="button" class="ghost" id="rCodeCopy">コピー</button>
+      </div>
+      <p class="note" id="rCodeMsg" aria-live="polite"></p>
     </div>
     <div class="tcolrow">
       <b>的の色</b>
@@ -1171,7 +1186,7 @@ const RMAP={rShape:"shape",rColor:"color",rLen:"len",rThick:"thick",rGap:"gap",r
 $("rSw").innerHTML=SWATCHES.map(c=>`<button type="button" data-c="${c}" style="background:${c}" aria-label="色 ${c}"></button>`).join("");
 $("rSw").addEventListener("click",e=>{const c=e.target.dataset&&e.target.dataset.c;if(c){RET.color=c;syncRet()}});
 function syncRet(fromUI){
-  if(fromUI){for(const[id,k] of Object.entries(RMAP)){const v=$(id).value;RET[k]=(k==="shape"||k==="color")?v:+v}RET.outline=$("rOutline").checked}
+  if(fromUI){for(const[id,k] of Object.entries(RMAP)){const v=$(id).value;RET[k]=(k==="shape"||k==="color")?v:+v}RET.outline=$("rOutline").checked;if(RET.val){delete RET.val;$("rCodeMsg").textContent="手動で変えたので、コードの照準から通常の照準に戻しました。"}}
   else{for(const[id,k] of Object.entries(RMAP))$(id).value=RET[k];$("rOutline").checked=RET.outline}
   $("oLen").textContent=RET.len;$("oThick").textContent=RET.thick;$("oGap").textContent=RET.gap;$("oDot").textContent=RET.dot;$("oAlpha").textContent=Math.round(RET.alpha*100)+"%";
   try{localStorage.setItem(PK("sl-reticle"),JSON.stringify(RET))}catch(e){}
@@ -1179,8 +1194,56 @@ function syncRet(fromUI){
   drawPreview();
 }
 [...Object.keys(RMAP),"rOutline"].forEach(id=>$(id).addEventListener("input",()=>syncRet(true)));
-$("rReset").addEventListener("click",()=>{RET={...RET_DEFAULT};syncRet()});
+$("rReset").addEventListener("click",()=>{RET={...RET_DEFAULT};syncRet();$("rCodeMsg").textContent=""});
+$("rCodeLoad").addEventListener("click",()=>{const V=parseValCode($("rCode").value);
+  if(!V){$("rCodeMsg").textContent="コードを読み取れませんでした。「0;P;」で始まるコードを、全部そのまま貼ってください。";return}
+  RET.val=V;RET.color=V.color;syncRet();$("rCodeMsg").textContent="読み込みました。テスト画面の照準がこのコードの形になります（上の形や長さを動かすと通常の照準に戻ります）。"});
+$("rCodeMake").addEventListener("click",()=>{$("rCode").value=makeValCode(retAsVal(RET));
+  $("rCodeMsg").textContent=RET.val||!/^(circle|circledot|t)$/.test(RET.shape)?"コードにしました。コピーしてゲームのクロスヘア設定に読み込めます。":"コードにしました。円やT字の形はVALORANTにないため、近い十字として書き出しています。"});
+$("rCodeCopy").addEventListener("click",async()=>{const v=$("rCode").value.trim();if(!v){$("rCodeMsg").textContent="先にコードを貼るか、「今の照準をコードにする」を押してください。";return}
+  try{await navigator.clipboard.writeText(v);$("rCodeMsg").textContent="コピーしました。"}catch(e){$("rCode").select();$("rCodeMsg").textContent="自動でコピーできなかったので、選択された文字を Ctrl+C でコピーしてください。"}});
+/* ---------- VALORANT crosshair codes ----------
+   Format: "0;P;key;value;…" with sections P (primary), A (aim down sights), S (sniper). Only P is used here.
+   Keys: c colour index (8 = custom, then u = RRGGBBAA), h outlines, t/o outline thickness/opacity, d centre dot, z/a dot size/opacity,
+   0b/0t/0l/0v/0g/0o/0a inner lines (show, thickness, length, vertical length, separate vertical, offset, opacity), 1… the same for outer lines. */
+setTimeout(()=>{try{if(RET.val)$("rCode").value=makeValCode(RET.val)}catch(e){}},0);
+const VAL_COLORS=["#ffffff","#00ff00","#7fff00","#dfff00","#ffff00","#00ffff","#ff00ff","#ff0000"];
+const VAL_DEF={c:"0",h:"1",t:"1",o:"0.5",d:"0",z:"2",a:"1","0b":"1","0t":"2","0l":"6","0g":"0","0o":"3","0a":"0.8","1b":"1","1t":"2","1l":"2","1g":"0","1o":"10","1a":"0.35"};
+function parseValCode(code){
+  const t=String(code||"").trim().replace(/\s+/g,"").split(";").filter(x=>x!=="");
+  if(t.length<3||!/^\d+$/.test(t[0]))return null;
+  const sec={P:{}};let cur="P",i=1;
+  while(i<t.length){const k=t[i];if(k==="P"||k==="A"||k==="S"){cur=k;sec[cur]=sec[cur]||{};i++;continue}
+    if(i+1>=t.length)break;sec[cur][k]=t[i+1];i+=2}
+  const P={...VAL_DEF,...sec.P},n=(k,lo,hi)=>{const v=parseFloat(P[k]);return Math.max(lo,Math.min(hi,isFinite(v)?v:parseFloat(VAL_DEF[k])))};
+  let color=VAL_COLORS[0];const ci=parseInt(P.c,10);
+  if(ci===8&&/^[0-9a-f]{6}([0-9a-f]{2})?$/i.test(P.u||""))color="#"+P.u.slice(0,6).toLowerCase();else if(ci>=0&&ci<VAL_COLORS.length)color=VAL_COLORS[ci];
+  const line=p=>({on:P[p+"b"]!=="0",t:n(p+"t",0,10),l:n(p+"l",0,20),v:P[p+"g"]==="1"?n(p+"v",0,20):n(p+"l",0,20),o:n(p+"o",0,40),a:n(p+"a",0,1)});
+  return{color,outline:P.h!=="0",ot:n("t",1,6),oa:n("o",0,1),dot:P.d==="1",dz:n("z",1,6),da:n("a",0,1),inner:line("0"),outer:line("1")}}
+function makeValCode(V){
+  const f=x=>String(+(+x).toFixed(3)),ci=VAL_COLORS.indexOf(V.color.toLowerCase()),out=["0","P"];
+  if(ci>=0)out.push("c",String(ci));else out.push("c","8","u",V.color.slice(1).toUpperCase()+"FF");
+  out.push("h",V.outline?"1":"0","t",f(V.ot),"o",f(V.oa),"d",V.dot?"1":"0","z",f(V.dz),"a",f(V.da));
+  for(const [p,L] of [["0",V.inner],["1",V.outer]]){if(!L.on){out.push(p+"b","0");continue}
+    out.push(p+"t",f(L.t),p+"l",f(L.l));if(L.v!==L.l)out.push(p+"v",f(L.v),p+"g","1");out.push(p+"o",f(L.o),p+"a",f(L.a))}
+  return out.join(";")}
+/* the simple reticle settings expressed as a VALORANT crosshair (circle and T shapes have no equivalent) */
+function retAsVal(R){if(R.val)return R.val;const cross=R.shape==="cross"||R.shape==="crossdot"||R.shape==="t";
+  return{color:R.color,outline:R.outline,ot:1,oa:1,dot:R.shape==="dot"||R.shape==="crossdot"||R.shape==="circledot",dz:R.dot,da:R.alpha,
+    inner:{on:cross,t:R.thick,l:R.len,v:R.len,o:R.gap,a:R.alpha},outer:{on:false,t:2,l:2,v:2,o:10,a:0.35}}}
+function drawValReticle(c,cx,cy,sc,V){
+  const rect=(x,y,w,h,col,al)=>{c.globalAlpha=al;c.fillStyle=col;c.fillRect(Math.round(cx+x*sc),Math.round(cy+y*sc),Math.max(1,Math.round(w*sc)),Math.max(1,Math.round(h*sc)))};
+  const parts=[];
+  for(const L of [V.outer,V.inner]){if(!L.on||L.t<=0)continue;const h=L.t/2;
+    if(L.l>0){parts.push([L.o,-h,L.l,L.t,L.a],[-L.o-L.l,-h,L.l,L.t,L.a])}
+    if(L.v>0){parts.push([-h,L.o,L.t,L.v,L.a],[-h,-L.o-L.v,L.t,L.v,L.a])}}
+  if(V.dot)parts.push([-V.dz/2,-V.dz/2,V.dz,V.dz,V.da]);
+  c.save();
+  if(V.outline)for(const[x,y,w,h,a] of parts)rect(x-V.ot,y-V.ot,w+V.ot*2,h+V.ot*2,"#000000",V.oa*a);
+  for(const[x,y,w,h,a] of parts)rect(x,y,w,h,V.color,a);
+  c.restore()}
 function drawReticle(c,cx,cy,sc){
+  if(RET.val){drawValReticle(c,cx,cy,sc,RET.val);return}
   const R=RET,t=R.thick*sc,L=R.len*sc,g=R.gap*sc,d=R.dot*sc;
   const segs=[],hasCross=R.shape==="cross"||R.shape==="crossdot"||R.shape==="t";
   if(hasCross){segs.push([-g-L,0,-g,0],[g,0,g+L,0],[0,g,0,g+L]);if(R.shape!=="t")segs.push([0,-g-L,0,-g])}
