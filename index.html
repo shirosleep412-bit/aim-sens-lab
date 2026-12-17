@@ -1454,7 +1454,7 @@ setSave(tx("このブラウザに保存中","Saving in this browser"));
  ["5xMAdlamxns","動きの基準がマウスセンサーになる話","14:04","","Why the mouse sensor should be the reference for your movement."],
  ["PqTA0flJzIg","マウスの持ち方・腕の置き方についてRyanguru先生に直接聞いてみた","8:05","","How to hold the mouse and where to rest your arm."],
  ["f2zSLu61Z-o","エイムが良くなる為にセンサーとシンクロさせる考え方を解説します！","19:51","","Syncing your movement with the sensor to aim better."]];
- const LIST="PLMlPHr_7JxUw-PFzzeCmjt_LE-OV28E55",emb=!/claude\.ai|claudeusercontent|claude\.site/.test(location.hostname+document.referrer)&&location.protocol!=="about:";
+ const LIST="PLMlPHr_7JxUw-PFzzeCmjt_LE-OV28E55",emb=/github\.io$/.test(location.hostname)||location.protocol==="file:";
  const e=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
  document.getElementById("tvids").innerHTML=V.map(([id,t,len,ja,en],i)=>{const u=`https://www.youtube.com/watch?v=${id}&list=${LIST}&index=${i+1}`,d=tx(ja,en);
   return `<div class="tvid">${emb?`<div class="fr"><iframe src="https://www.youtube-nocookie.com/embed/${id}" title="${e(t)}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`:""}<b>${i+1}. ${e(t)}（${len}）</b>${d?`<p>${e(d)}</p>`:""}<a href="${u}" target="_blank" rel="noopener">${tx("YouTubeで見る","Watch on YouTube")}</a></div>`}).join("");
